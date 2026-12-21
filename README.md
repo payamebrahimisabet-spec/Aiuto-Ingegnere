@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v0.7.3
+# Aiuto Ingegnere v0.8
 
-Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -84,6 +84,13 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 
 `calc.js` è il motore, `calc-app.js` l'interfaccia, `calc.test.cjs` i test.
 
+## Modulo 06 · Potere calorifico
+
+- **6.1 Gas:** LHV e HHV di una miscela in % molare o in massa, in unità di massa, volume o moli; potenza termica dalla portata, densità relativa e indice di Wobbe. Valori ISO 6976:2016, gas ideale.
+- **6.2 Liquidi e solidi:** HHV stimato dall'analisi elementare (Channiwala-Parikh), oppure passaggio HHV ⇄ LHV da idrogeno e umidità.
+
+`hv.js` è il motore, `hv-app.js` l'interfaccia, `hv.test.cjs` i test.
+
 ## Novità v0.2.4
 
 - Ogni campo mostra la sua sigla, la stessa riportata sullo sketch; il campo attivo evidenzia la quota.
@@ -110,11 +117,11 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 
 ## Pubblicare una nuova versione
 
-Aggiorna il numero in `version.json` e nelle cinque pagine (testo in alto e `?v=`). All'apertura `update.js` legge `version.json` dalla rete e ricarica la pagina se è vecchia; se l'app era già aperta mostra un pulsante, così i dati scritti non si perdono.
+Aggiorna il numero in `version.json` e nelle sei pagine (testo in alto e `?v=`). All'apertura `update.js` legge `version.json` dalla rete e ricarica la pagina se è vecchia; se l'app era già aperta mostra un pulsante, così i dati scritti non si perdono.
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` `node calc.test.cjs` e `node versione.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` `node calc.test.cjs` e `node hv.test.cjs` e `node versione.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 
