@@ -1,4 +1,4 @@
-/* Aiuto Ingegnere v0.2.1 | quote interne SI */
+/* Aiuto Ingegnere v0.2.2 | quote interne SI */
 (function(root){
 'use strict';
 const P=Math.PI, disk=r=>P*r*r;
@@ -77,8 +77,40 @@ function dishedVessel(g,R,L){
  const sum=k=>parts.reduce((s,p)=>s+p[k],0), v=sum('v'),a=sum('a'),vl=sum('vl'),aw=sum('aw');
  return {max,v,a,vl,aw,free,fill:100*vl/v,parts};
 }
+// Boot verticale centrato trasversalmente, innesto a sella sul mantello.
+function withBoot(g){
+ const R=dim(g.diameter,'Diametro interno del vessel')/2, L=dim(g.length,'Tratto cilindrico');
+ const b=g.boot, r=dim(b.diameter,'Diametro interno del boot')/2, len=dim(b.length,'Tratto cilindrico del boot');
+ if(r>=R)throw new Error('Il diametro del boot deve essere minore del diametro del vessel.');
+ const pos=b.position??L/2;
+ if(!Number.isFinite(pos)||pos<r||pos>L-r)throw new Error('L’apertura del boot deve rientrare interamente nel mantello cilindrico.');
+ const head=heads.profile(b.head,r), drop=len+head.d, max=drop+2*R;
+ level(g.h,max);
+ const z=g.h===max?2*R:g.h-drop;
+ const main=geometry({...g,boot:null,h:Math.max(0,Math.min(2*R,z))});
+ const boot=geometry({kind:'vertical',diameter:2*r,length:len,h:Math.max(0,Math.min(drop,g.h)),a:b.head});
+ const saddle=y=>y*y/(R+Math.sqrt((R-y)*(R+y)));
+ const join=saddle(r), full=z>=join;
+ const cut=z<=0?0:full?r:Math.min(r,Math.sqrt(z*(2*R-z)));
+ const angle=Math.asin(cut/r), half=P/2;
+ const chordWeight=t=>4*r*r*Math.cos(t)**2;
+ const zs=t=>saddle(r*Math.sin(t));
+ const holeDensity=t=>chordWeight(t)*R/Math.sqrt((R-r*Math.sin(t))*(R+r*Math.sin(t)));
+ const hole=integral(holeDensity,0,half), wetHole=full?hole:integral(holeDensity,0,angle);
+ const extV=integral(t=>chordWeight(t)*zs(t),0,half);
+ const extVL=full?extV:z>0?integral(t=>chordWeight(t)*zs(t),0,angle)+z*integral(chordWeight,angle,half):0;
+ const extA=4*r*integral(zs,0,half);
+ const extAW=full?extA:z>0?4*r*(integral(zs,0,angle)+z*(half-angle)):0;
+ const free=main.free+(z<0?boot.free:full?0:integral(chordWeight,angle,half));
+ const parts=main.parts.map(p=>p.name==='Mantello'?{...p,a:p.a-hole,aw:Math.max(0,p.aw-wetHole)}:p);
+ const body=boot.parts.find(p=>p.name==='Mantello'), end=boot.parts.find(p=>p.name==='Fondo inferiore');
+ parts.push({...body,name:'Boot · mantello e raccordo',v:body.v+extV,vl:body.vl+extVL,a:body.a+extA,aw:body.aw+extAW},{...end,name:'Boot · fondo'});
+ const sum=k=>parts.reduce((s,p)=>s+p[k],0), v=sum('v'),a=sum('a'),vl=sum('vl'),aw=sum('aw');
+ return {max,v,a,vl,aw,free,fill:100*vl/v,parts,boot:{drop,pos,r,len,join,head}};
+}
 function geometry(g){
  const {kind,h}=g;
+ if(kind==='horizontal'&&g.boot)return withBoot(g);
  let max, parts=[], free=0;
  const add=(name,v,a,vl,aw)=>parts.push({name,v,a,vl,aw});
  if(kind==='box'){

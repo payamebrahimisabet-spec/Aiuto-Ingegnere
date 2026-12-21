@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.2.1
+# Aiuto Ingegnere v0.2.2
 
 Modulo 01: volumi e superfici di tank e vessel. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -34,6 +34,16 @@ Il collarino cilindrico si imposta per ciascun fondo, con valore iniziale 0. Se 
 
 Riferimenti geometrici: [S.I.F.E.A. (ASME 2:1 e DIN 28013)](https://www.sifea.it/products/0001.html), [KÖNIG + CO. (profondità 2:1)](https://www.koenig-co.de/en/products/tank-heads/elliptical-head.html), [De Plaatijzerindustrie (base dei raggi DIN)](https://plaatijzerindustrie.com/korfboogbodem/), [AFNOR (NF E 81-103)](https://norminfo.afnor.org/consultation/117149), [Tecnofondi (Tipo F)](https://tecnofondi.it/prodotti/fondi-tipo-f/).
 
+## Boot inferiore opzionale (v0.2.2)
+
+Disponibile solo per il vessel cilindrico orizzontale. Il boot è un cilindro verticale, centrato trasversalmente e aperto direttamente nel mantello. Si impostano diametro interno, lunghezza cilindrica sotto la quota del punto più basso del mantello, posizione assiale (dal bordo sinistro del solo mantello, vuota per il centro) e tipo di fondo. L'apertura deve rientrare nel mantello e il diametro del boot deve essere inferiore al diametro del vessel. Per fondi bombati, il collarino inserito si aggiunge alla lunghezza cilindrica del boot: non inserirlo due volte.
+
+Con boot attivo, h = 0 al punto interno più basso del fondo del boot. La quota del punto più basso del mantello è la lunghezza cilindrica del boot più la profondità complessiva del suo fondo. Sotto questa quota il liquido è solo nel boot; sopra, si estende al vessel. Le due sezioni dello sketch usano la stessa quota di liquido.
+
+L'innesto a sella è modellato come intersezione ideale tra i due cilindri: il volume già incluso nel vessel non è contato due volte e l'apertura è sottratta alla superficie interna e bagnata del mantello. Nella zona di transizione, il pelo libero è l'area dell'unione delle sezioni orizzontali. Non si modellano sporgenze interne, raccordi reali, spessori dell'innesto, geometrie disassate trasversalmente o interfacce tra due liquidi.
+
+Caso di prova: vessel Ø 2 m, mantello 3 m, fondi piani, boot Ø 0,5 m con tratto cilindrico 0,6 m e fondo piano, h = 0,3 m. Il liquido è solo nel boot: 0,058904862 m³ e pelo libero 0,196349541 m².
+
 ## Metodo
 
 Tank, sfera, cilindro verticale e fondi verticali: formule geometriche. Per un tronco di cono di lunghezza assiale L e raggi r1 e r2: V = π L (r1² + r1 r2 + r2²)/3; area laterale = π (r1 + r2) √(L² + (r2 − r1)²).
@@ -44,7 +54,7 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` e `node heads.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs` e `node boot.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

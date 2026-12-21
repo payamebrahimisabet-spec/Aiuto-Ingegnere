@@ -3,3 +3,5 @@
 .sk-plan{margin:6px 0}.sk-key{margin-top:8px}
 
 .sk-axis,.sk-joint{stroke:var(--muted);stroke-width:1;opacity:.7}.sk-axis{stroke-dasharray:12 4 2 4}.sk-joint{stroke-dasharray:4 4}.sk-outline{stroke-width:2.6}.sk-interface{stroke-width:2.4}.sk-plan{margin-top:9px}.sk-quotes{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}.sk-quotes dd{line-height:1.35}
+
+.boot-toggle{display:flex;align-items:center;gap:8px}.boot-toggle input{width:auto;margin:0;accent-color:var(--accent)}.sk-view-label{margin:8px 0 3px;color:var(--muted);font-size:.84rem;font-weight:650}.sk-boot-dim{stroke:currentColor;stroke-width:1;marker-start:var(--sk-boot-arrow);marker-end:var(--sk-boot-arrow)}

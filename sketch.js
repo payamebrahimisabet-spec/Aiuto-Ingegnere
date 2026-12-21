@@ -4,7 +4,12 @@
 const heads=typeof module!=='undefined'&&module.exports?require('./heads.js'):root.aiutoHeads;
 const fmt=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:8});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-function sketch(g,max,h,unit,name){
+function sketch(g,max,h,unit,name,boot){
+ if(g.kind==='horizontal'&&g.boot){
+  const draw=typeof module!=='undefined'&&module.exports?require('./boot-sketch.js'):root.aiutoBootSketch;
+  if(!boot&&typeof module!=='undefined'&&module.exports)boot=require('./geometry.js')({...g,h:0}).boot;
+  return draw(g,max,h,unit,name,boot);
+ }
  const {kind}=g, horizontal=kind==='horizontal', vertical=kind==='vertical', box=kind==='box', sphere=kind==='sphere', tank=kind==='tank'||box, open=tank&&!g.closed;
  const D=g.diameter, R=D/2, L=g.length;
  const a=horizontal||vertical?heads.profile(g.a,R):null, b=horizontal||vertical?heads.profile(g.b,R):null;
