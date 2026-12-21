@@ -98,8 +98,21 @@ const S15={Metano:.04452,Etano:.0919,Propano:.1344,'n-Butano':.184,Isobutano:.17
  'Acido cianidrico':.2966,'Solfuro di carbonile':.114,'Solfuro di carbonio':.1949,Azoto:.017,'Anidride carbonica':.0752,Ossigeno:.0283,Argon:.0283,Elio:.0002,
  'Anidride solforosa':.1449,'Vapore d’acqua':.2345,Aria:Math.sqrt(1-.999585)};
 const ZAIR15=.999585;
+// Stessi fattori a 0 °C, per i Nm³. Aria: Z = 0,999419.
+const S0={Metano:.04886,Etano:.0997,Propano:.1465,'n-Butano':.2022,Isobutano:.1885,'n-Pentano':.2586,Isopentano:.2458,'n-Esano':.3319,'n-Eptano':.4076,'n-Ottano':.4845,
+ Etilene:.0866,Propilene:.1378,Acetilene:.0949,Benzene:.3017,Toluene:.3886,Metanolo:.4764,Idrogeno:0,'Monossido di carbonio':.0265,'Idrogeno solforato':.1,Ammoniaca:.1225,
+ 'Acido cianidrico':.3362,'Solfuro di carbonile':.1225,'Solfuro di carbonio':.2145,Azoto:.0214,'Anidride carbonica':.0821,Ossigeno:.0316,Argon:.0316,Elio:.0006,
+ 'Anidride solforosa':.1549,'Vapore d’acqua':.2646,Aria:Math.sqrt(1-.999419)};
+const ZAIR0=.999419;
+function zmix(rows,mol,T){const S=T===0?S0:S15,tot=mol.reduce((a,b)=>a+b,0);let s=0;const missing=[];rows.forEach((r,i)=>{const f=S[r.f.name];if(f===undefined)missing.push(r.f.name);else s+=mol[i]/tot*f;});return {Z:1-s*s,missing};}
+// Indice di Wobbe da gas reale (ISO 6976:2016): combustione a tc °C, volume a tv = 0 o 15 °C. MJ/m³.
+function wobbe(rows,basis,tc,tv){
+ const m=mixture(rows,basis,tc),{Z,missing}=zmix(rows,m.mol,tv),Vm=tv===0?V.normal:V.standard,za=tv===0?ZAIR0:ZAIR15;
+ const hs=m.hhv/Vm/1000/Z,hi=m.lhv/Vm/1000/Z,d=m.rel*za/Z;
+ return {Z,missing,d,dIdeal:m.rel,hsIdeal:m.hhv/Vm/1000,hs,hi,ws:hs/Math.sqrt(d),wi:hi/Math.sqrt(d)};
+}
 // Fattore di compressibilità a 15 °C e 1 atm; missing = componenti senza fattore tabulato.
 function z15(rows,mol){const tot=mol.reduce((a,b)=>a+b,0);let s=0;const missing=[];rows.forEach((r,i)=>{const f=S15[r.f.name];if(f===undefined)missing.push(r.f.name);else s+=mol[i]/tot*f;});return {Z:1-s*s,missing};}
-const api={AIRC,S15,ZAIR15,z15,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
+const api={AIRC,S15,ZAIR15,z15,S0,ZAIR0,zmix,wobbe,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
 if(node)module.exports=api;else root.aiutoHV=api;
 })(globalThis);

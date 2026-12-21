@@ -31,4 +31,8 @@ const g=H.gasAtoms([{f:ch4},{f:H.find('NH3')},{f:H.find('N2')}],[.9,.05,.05]);ne
 {const comp=[['CH4',98.52],['C2H6',.4],['C3H8',.2],['i-C4',.06],['n-C4',.03],['i-C5',.02],['n-C5',.01],['CO2',.21],['N2',.56]],rows=comp.map(([n,x])=>({f:H.find(n),x}));
  const m=H.mixture(rows,'mol',15),{Z}=H.z15(rows,m.mol),pcs=m.hhv/H.V.standard/1000/Z,d=m.rel*H.ZAIR15/Z;
  near(pcs,37.822,4e-4);near(d,.5648,4e-4);near(pcs/Math.sqrt(d),50.325,4e-4);}
+{const rows=[['CH4',98.52],['C2H6',.4],['C3H8',.2],['i-C4',.06],['n-C4',.03],['i-C5',.02],['n-C5',.01],['CO2',.21],['N2',.56]].map(([n,x])=>({f:H.find(n),x}));
+ const w=H.wobbe(rows,'mol',15,15);near(w.ws,50.325,4e-4);near(w.hs,37.822,4e-4);
+ // Metano puro, ISO 6976:2016: PCS reale 25/0 = 39,840 MJ/m³ (890,58/22,414/0,99762), Wobbe 53,45 circa.
+ const c=H.wobbe([{f:H.find('CH4'),x:100}],'mol',25,0);near(c.Z,1-.04886**2,1e-12);near(c.hs,890.58/(H.V.normal*1000)/c.Z,1e-12);assert.ok(c.ws>53.2&&c.ws<53.6,c.ws);}
 console.log('Test potere calorifico superati.');
