@@ -38,16 +38,16 @@ const ROWS=[
  ['Derivate',[['alpha','β','Coefficiente di espansione termica'],['kT','κT','Compressibilità isoterma'],['jt','μJT','Coefficiente di Joule-Thomson']]],
  ['Trasporto e altre',[['mu','μ','Viscosità dinamica'],['nu','ν','Viscosità cinematica'],['k','λ','Conduttività termica'],['pr','Pr','Numero di Prandtl','–'],['sigma','σ','Tensione superficiale'],['eps','ε','Costante dielettrica','–']]]
 ];
-// Pressione relativa: p(g) = p(a) − patm. Il calcolo usa sempre la pressione assoluta.
+// Pressione relativa = assoluta − patm. Il calcolo usa sempre la pressione assoluta.
 const PATM=.101325, punit=$('punit');
 let patm=PATM;
 let relative=false;
 const gauge=()=>relative;
-// bar → bara / barg, psi → psia / psig, le altre con (a) o (g).
-const pressureName=(u,g)=>u==='bar'||u==='psi'?u+(g?'g':'a'):`${u} (${g?'g':'a'})`;
+// bar → bara / barg, psi → psia / psig. Le altre: nome semplice se assoluta, con g se relativa.
+const pressureName=(u,g)=>u==='bar'||u==='psi'?u+(g?'g':'a'):!g?u:u.endsWith('Pa')?u+'g':u+' g';
 const unitKey=()=>(system.value==='custom'?Object.values(picks).join('|'):system.value)+(gauge()?'|g'+patm:'');
 let current=null,currentKey='';
-const rows=()=>ROWS.map(([g,r])=>[g,r.flatMap(x=>x[0]!=='p'?[x]:gauge()?[['p','P','Pressione relativa'],['pa','P(a)','Pressione assoluta']]:[['p','P','Pressione assoluta']])]);
+const rows=()=>ROWS.map(([g,r])=>[g,r.flatMap(x=>x[0]!=='p'?[x]:gauge()?[['p','P','Pressione relativa'],['pa','Pass','Pressione assoluta']]:[['p','P','Pressione assoluta']])]);
 const U=()=>{const k=unitKey();if(k!==currentKey){currentKey=k;const base=system.value==='custom'?custom():SYSTEMS[system.value],[n,to,from]=base.p;
  current={...base,pa:[pressureName(n,false),to,from],p:gauge()?[pressureName(n,true),x=>to(x-patm),y=>from(y)+patm]:[pressureName(n,false),to,from]};}return current;};
 let known='p'; // in saturazione: la grandezza scritta per ultima; l'altra è calcolata

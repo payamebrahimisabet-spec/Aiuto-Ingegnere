@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.3.3
+# Aiuto Ingegnere v0.3.4
 
 Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
