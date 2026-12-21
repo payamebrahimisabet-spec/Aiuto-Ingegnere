@@ -22,3 +22,15 @@
 @media(prefers-color-scheme:dark){.sk-d.on{color:#ff86b5}.sk-d.on .sk-ext{stroke:#ff86b5}}
 @media(max-width:700px){.layout{display:flex;flex-direction:column;align-items:stretch}.output-stack{display:contents}.sketch-panel{order:-1;padding:10px 14px}.sketch-panel h2{display:none}#sketch figcaption{margin:0 0 6px;font-size:.8rem}input,select{scroll-margin-top:340px}}
 @media(max-width:700px) and (min-height:600px){.sketch-panel:not(:has(.sk-more[open])){position:sticky;top:0;z-index:2;box-shadow:0 6px 14px #0003}}
+
+/* Navigazione e modulo 02 */
+header:has(.mods){padding-bottom:0}.mods{margin-top:12px}.mods .wrap{display:flex;gap:4px}.mods a{color:#d5e6ee;text-decoration:none;font-weight:700;padding:11px 16px;border-radius:9px 9px 0 0}.mods a:hover{background:#ffffff1a}.mods a[aria-current]{background:var(--bg);color:var(--ink)}
+.state-card{background:var(--tint);border-radius:9px;padding:12px;margin-bottom:12px}.state-card strong{display:block;font-size:1.25rem}.state-card span{color:var(--muted)}
+.props{font-size:.95rem}.props th,.props td{padding:8px 4px;vertical-align:middle}.props thead th{color:var(--muted);font-size:.85rem}.props td{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.props tbody th[scope=row]{font-weight:500}.prop{display:flex;align-items:center;gap:9px}.props .sym{flex:none;min-width:2.7em}.props th small{display:block;color:var(--muted);font-size:.8rem}
+.props .group th{padding-top:16px;color:var(--accent);font-weight:800;font-size:.85rem}.props sup{font-size:.7em}
+#copy{margin-top:12px;min-height:44px}#diagram{margin:0}
+.ts{touch-action:pan-y}.ts-grid{stroke:var(--line);stroke-width:1}.ts-dome{fill:none;stroke:currentColor;stroke-width:2.4}.ts-dome-fill{fill:#63bde4;opacity:.28}.ts-iso{fill:none;stroke:#08678d;stroke-width:2;stroke-dasharray:7 5}.ts-point{fill:#d3246b;stroke:var(--card);stroke-width:2.5}.ts-dot{fill:var(--ink);stroke:var(--card);stroke-width:2}.vessel-sketch .ts-axis,.vessel-sketch .ts-iso-label{fill:var(--muted)}
+@media(prefers-color-scheme:dark){.ts-iso{stroke:#7cc7ea}.ts-point{fill:#ff86b5}}
+@media(max-width:700px){.props.many tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);padding:7px 0}.props.many th,.props.many td{border:0;padding:2px 3px}.props.many thead tr{position:sticky;top:0}.props.many thead th:first-child{display:none}.props.many thead th{text-align:right}.props.many th[scope=row],.props.many .group th{grid-column:1/-1}.props.many .group th{padding-top:10px}.props.many td{font-size:.92rem}#steam button{width:100%}}
+[hidden]{display:none!important}.hint+input{margin-top:7px}
