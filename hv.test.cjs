@@ -20,7 +20,7 @@ near(H.gap(13,0),2.838,1e-3);near(H.gap(0,100),2.4431,1e-3);
 const c=H.combustion(H.atoms('CH4'),{excess:0});near(c.air,9.5484,1e-4);near(c.dry,8.5484,1e-4);near(c.wet,10.5484,1e-4);near(c.flue.O2,0,1);
 const c3=H.combustion(H.atoms('CH4'),{o2:3});near(100*c3.flue.O2/c3.dry,3,1e-9);near(c3.dry,c.dryAt(3),1e-9);
 // EPA Method 19: Fd ≈ 8710 dscf/MMBtu (HHV) per il gas naturale; metano puro un po' meno.
-const fd=c.dry*22.414/890.58*35.3147*293.15/273.15*1055.056/1000;assert.ok(fd>8450&&fd<8710,fd);
+const fd=c.dry*22.414/890.58*35.3147*293.15/273.15*1055.056;assert.ok(fd>8450&&fd<8710,fd);
 // 100 mg/Nm³ a 3% O2 nel metano ≈ 27,9 g/GJ (PCI).
 near(100*c.dryAt(3)*22.414/H.lower(ch4,25),27.87,2e-3);
 near(H.o2correct(50,6,3),60,1e-12);near(H.NO2/22.414,2.0525,1e-4);
