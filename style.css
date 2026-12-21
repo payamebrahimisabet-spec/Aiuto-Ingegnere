@@ -54,3 +54,4 @@ button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line)
 @media(prefers-color-scheme:dark){.md-own{stroke:#7cc7ea}.md-drop{stroke:#ff86b5}}
 @media(max-width:700px){.sub{display:grid;grid-template-columns:1fr 1fr}.sub a{padding:8px 10px}.vessel-sketch.moody text{font-size:19px}.vessel-sketch .md-label{font-size:16px!important}.mods .wrap{gap:0}.mods a{padding:11px 6px;font-size:.85rem;letter-spacing:-.01em}}
 @media(min-width:701px){.vessel-sketch.moody text{font-size:12px}.vessel-sketch .md-label{font-size:11px}}
+.mast{align-items:center}.brand{display:flex;align-items:center;gap:12px}.brand img{display:block;flex:none}
