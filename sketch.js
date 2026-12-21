@@ -99,14 +99,14 @@ function sketch(g,max,h,unit,name,boot){
  let plan='';
  if(box){
   const ps=Math.min(300/W,110/g.width), pw=W*ps, pd=g.width*ps, px=310-pw/2, py=78-pd/2;
-  plan=`<svg class="vessel-sketch sk-plan" viewBox="0 0 620 174" role="img" aria-label="Pianta del tank: lunghezza L e larghezza B">${text(20,25,'Pianta')}
+  plan=`<div class="sk-view-label">Pianta</div><svg class="vessel-sketch sk-plan" viewBox="0 0 620 174" role="img" aria-label="Pianta del tank: lunghezza L e larghezza B">
   <rect x="${px}" y="${py}" width="${pw}" height="${pd}" class="sk-outline"/>
   ${line(px,py+pd,px,147,'sk-ext')}${line(px+pw,py+pd,px+pw,147,'sk-ext')}${line(px,147,px+pw,147,'sk-dim')}${text(310,167,'L','sk-center')}
   ${line(px+pw,py,px+pw+28,py,'sk-ext')}${line(px+pw,py+pd,px+pw+28,py+pd,'sk-ext')}${line(px+pw+28,py,px+pw+28,py+pd,'sk-dim')}${text(px+pw+38,83,'B')}</svg>`;
  }
  if(horizontal){
   const r=68,cx=310,cy=92,top=cy-r,bot=cy+r,yl=bot-(hh/H)*2*r;
-  plan=`<svg class="vessel-sketch sk-plan" viewBox="0 0 620 182" role="img" aria-label="Sezione trasversale nel tratto cilindrico">${text(20,25,'Sezione trasversale nel mantello')}
+  plan=`<div class="sk-view-label">Sezione trasversale nel mantello</div><svg class="vessel-sketch sk-plan" viewBox="0 0 620 182" role="img" aria-label="Sezione trasversale nel tratto cilindrico">
   <defs><clipPath id="sk-cross-clip"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
   <g clip-path="url(#sk-cross-clip)"><rect x="${cx-r}" y="${top}" width="${2*r}" height="${2*r}" class="sk-interior"/>
   ${wet?`<rect x="${cx-r}" y="${yl}" width="${2*r}" height="${bot-yl}" class="sk-liquid"/>`:''}

@@ -1,10 +1,10 @@
-# Aiuto Ingegnere v0.2.2
+# Aiuto Ingegnere v0.2.3
 
 Modulo 01: volumi e superfici di tank e vessel. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
-Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in m o mm; il livello è riferito al punto interno più basso. I risultati sono in m³ e m². Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia.
+Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in m o mm; il livello è riferito al punto interno più basso. I risultati sono in m³ e m². Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
 
 ## Geometrie e convenzioni
 
@@ -51,6 +51,15 @@ Tank, sfera, cilindro verticale e fondi verticali: formule geometriche. Per un t
 Cilindro orizzontale: area del segmento circolare × lunghezza per il volume, arco bagnato × lunghezza per la superficie laterale bagnata, corda × lunghezza per il pelo libero. Nei fondi conici orizzontali si integrano queste grandezze lungo il profilo a raggio variabile: Simpson composito con 256 intervalli e cambio di variabile alle tangenti. Per la superficie laterale si usa la lunghezza lungo la generatrice, non la profondità assiale.
 
 Per i fondi bombati, il disegno e il motore condividono il profilo parametrico in `heads.js`. I volumi e le superfici sono integrati sulle sezioni circolari e sulle generatrici. Per il vessel verticale il pelo libero è l’area del disco alla quota del liquido; per l’orizzontale è l’integrale della corda bagnata lungo l’asse. Il profilo grafico è campionato, mentre i calcoli integrano il profilo analitico.
+
+## Novità v0.2.3
+
+- Boot a filo del mantello non più rifiutato per arrotondamento delle quote in mm.
+- Il livello massimo mostrato a video è accettato anche se arrotondato e vale come recipiente pieno.
+- In mm, `1.500` non è più letto come 1,5 mm: l'app chiede di chiarire.
+- Il cambio di geometria conserva le quote comuni; i messaggi di errore indicano il campo.
+- Corretto il ripristino dell'unità dopo la ricarica della pagina.
+- Su telefono: nessuno scorrimento orizzontale della pagina e quote dello sketch leggibili.
 
 ## Test
 

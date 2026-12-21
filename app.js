@@ -3,9 +3,16 @@
 const $=id=>document.getElementById(id), form=$('calc'), kind=$('kind'), unit=$('unit'), fields=$('fields'), error=$('error'), limit=$('limit'), results=$('results'), breakdown=$('breakdown');
 const fmt=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:8});
 const show=n=>n!==0&&(Math.abs(n)<0.0001||Math.abs(n)>=1e9)?n.toExponential(5).replace('.',','):fmt.format(n);
-let previousUnit='m';
-function number(el){
- const s=el.value.trim().replace(',','.');
+const show6=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:6});
+const cell=n=>n!==0&&(Math.abs(n)<0.0001||Math.abs(n)>=1e9)?show(n):show6.format(n);
+const optional=new Set(['boot-pos','a-crown','a-knuckle','b-crown','b-knuckle','boot-head-crown','boot-head-knuckle']);
+const saved=new Map();
+let previousUnit=unit.value;
+// In mm "1.500" è quasi sempre 1500 scritto con il separatore delle migliaia: non va letto come 1,5 mm.
+const ambiguous=(s,u)=>u==='mm'&&/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s);
+function number(el,u=unit.value){
+ const raw=el.value.trim(), s=raw.replace(',','.');
+ if(ambiguous(raw,u))return NaN;
  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
 const factor=()=>unit.value==='mm'?0.001:1;
@@ -16,10 +23,48 @@ const cap=(id,title,defaultDepth)=>`<fieldset><legend>${title}</legend><label>Ti
 <div id="${id}-thickness" hidden>${field(id+'-t','Spessore del fondo s (0 = approssimazione nominale)',0)}</div>
 <div id="${id}-custom" hidden>${field(id+'-crown','Raggio interno di bombatura Rc (opzionale)','')}${field(id+'-knuckle','Raggio interno di raccordo r (opzionale)','')}</div></fieldset>`;
 const bootFields=f=>`<fieldset class="boot-options"><legend>Boot inferiore</legend><label class="boot-toggle"><input id="boot-on" type="checkbox"> Aggiungi boot verticale</label><div id="boot-fields" hidden>${field('boot-diam','Diametro interno del boot',0.5*f)}${field('boot-len','Tratto cilindrico sotto il punto più basso del mantello',0.6*f)}${field('boot-pos','Posizione asse dal lato sinistro del mantello (vuoto = centrato)','')}${cap('boot-head','Fondo del boot',0.2*f)}</div></fieldset>`;
+function fieldName(el){
+ const label=el.closest('label').firstChild.textContent.trim().replace(/\s*\(.*\)$/,'');
+ const group=el.closest('fieldset')?.querySelector('legend').textContent;
+ return group?`${group} · ${label}`:label;
+}
+function checkInputs(){
+ for(const el of form.querySelectorAll('input:not([type=checkbox])'))el.removeAttribute('aria-invalid');
+ for(const el of form.querySelectorAll('input:not([type=checkbox]):not(:disabled)')){
+  const s=el.value.trim();
+  if((!s&&optional.has(el.id))||Number.isFinite(number(el)))continue;
+  el.setAttribute('aria-invalid','true');
+  throw new Error(`${fieldName(el)}: `+(!s?'inserisci un valore.':ambiguous(s,unit.value)?`“${s}” è ambiguo. Scrivi ${s.replace('.','')} oppure ${s.replace('.',',')}.`:`“${s}” non è un numero valido.`));
+ }
+}
+// Livello in m. Il massimo mostrato a video è arrotondato: se digitato, vale come recipiente pieno.
+function readLevel(max){
+ const f=factor(), h=number($('level')), top=max/f;
+ if(!Number.isFinite(h)||h<0)return NaN;
+ if(Math.abs(h-top)<=1e-12*top||h===Number(top.toPrecision(8)))return max;
+ return h>top?NaN:Math.min(max,h*f);
+}
+// Conserva le quote quando si cambia geometria. La lunghezza del tank rettangolare è una quota distinta.
+const key=(id,k)=>k==='box'&&id==='l'?'box-l':id;
+let builtKind=null;
+function remember(){
+ if(builtKind)for(const el of fields.querySelectorAll('input,select'))saved.set(key(el.id,builtKind),{value:el.type==='checkbox'?el.checked:el.value,unit:unit.value,text:el.matches('input:not([type=checkbox])')});
+}
+const convert=(el,from,to)=>{const n=number(el,from);if(from!==to&&Number.isFinite(n))el.value=String(Number((n*(to==='mm'?1000:0.001)).toPrecision(14))).replace('.',',');};
+function restore(){
+ for(const el of fields.querySelectorAll('input,select')){
+  const s=saved.get(key(el.id,kind.value));if(!s)continue;
+  if(el.type==='checkbox')el.checked=s.value;else el.value=s.value;
+  if(s.text)convert(el,s.unit,unit.value);
+ }
+ builtKind=kind.value;
+}
 function build(){
+ remember();
  const k=kind.value, f=1/factor();
  const closure='<label>Tetto<select id="closure"><option value="open">Aperto</option><option value="closed">Chiuso, piano</option></select></label>';
  fields.innerHTML=k==='box'?field('l','Lunghezza interna',4*f)+field('w','Larghezza interna',2*f)+field('z','Altezza interna',3*f)+closure:field('diam','Diametro interno',2*f)+(k==='sphere'?'':field('l',k==='tank'?'Altezza interna':'Lunghezza tratto cilindrico',3*f))+(k==='tank'?closure:k==='sphere'?'':cap('a',k==='vertical'?'Fondo inferiore':'Fondo sinistro',0.5*f)+cap('b',k==='vertical'?'Fondo superiore':'Fondo destro',0.5*f))+(k==='horizontal'?bootFields(f):'');
+ restore();
 }
 function toggle(){
  const enabled=$('boot-on')?.checked===true;
@@ -40,7 +85,7 @@ function readGeometry(){
 function refreshSketch(){
  const target=$('sketch');
  try{
-  const g=readGeometry(), base=aiutoGeometry(g), h=number($('level'))*factor();
+  const g=readGeometry(), base=aiutoGeometry(g), h=readLevel(base.max);
   target.innerHTML=aiutoSketch(g,base.max,h,unit.value,kind.selectedOptions[0].textContent,base.boot);
  }catch{
   target.innerHTML='<figcaption>Lo sketch non è disponibile: controlla le quote della geometria.</figcaption>';
@@ -48,24 +93,23 @@ function refreshSketch(){
 }
 function run(){
  refreshSketch();
- error.hidden=true;
+ error.hidden=true;limit.textContent=`Quote in ${unit.value}.`;
  try{
+  checkInputs();
   const f=factor(), g=readGeometry();
   const base=aiutoGeometry(g);limit.textContent=`Quote in ${unit.value} · Livello ammesso: 0–${show(base.max/f)} ${unit.value}`;
-  const h=number($('level'));if(!Number.isFinite(h)||h<0||h>base.max/f+1e-12*(base.max/f))throw new Error('Inserisci un livello valido nell’intervallo indicato.');
-  g.h=Math.abs(h-base.max/f)<=1e-14*(base.max/f)?base.max:Math.min(base.max,h*f);
+  g.h=readLevel(base.max);if(Number.isNaN(g.h)){$('level').setAttribute('aria-invalid','true');throw new Error('Inserisci un livello valido nell’intervallo indicato.');}
   const r=aiutoGeometry(g);
   const metrics=[['Volume totale',r.v,'m³'],['Volume liquido',r.vl,'m³'],['Superficie interna totale',r.a,'m²'],['Superficie bagnata',r.aw,'m²'],['Superficie del pelo libero',r.free,'m²'],['Riempimento in volume',r.fill,'%']];
   results.innerHTML='<dl class="cards">'+metrics.map(([label,value,u])=>`<div><dt>${label}</dt><dd>${show(value)} <small>${u}</small></dd></div>`).join('')+'</dl>';
   const wasOpen=breakdown.querySelector('details')?.open;
-  breakdown.innerHTML=`<details ${wasOpen?'open':''}><summary>Dettaglio per componente</summary><table><caption>Volumi in m³, superfici in m²</caption><thead><tr><th scope="col">Parte</th><th scope="col">V tot.</th><th scope="col">V liq.</th><th scope="col">A int.</th><th scope="col">A bagn.</th></tr></thead><tbody>${r.parts.map(x=>`<tr><th scope="row">${x.name}</th>${[x.v,x.vl,x.a,x.aw].map(n=>`<td>${show(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+  breakdown.innerHTML=`<details ${wasOpen?'open':''}><summary>Dettaglio per componente</summary><div class="table-scroll"><table><caption>Volumi in m³, superfici in m²</caption><thead><tr><th scope="col">Parte</th><th scope="col">V tot.</th><th scope="col">V liq.</th><th scope="col">A int.</th><th scope="col">A bagn.</th></tr></thead><tbody>${r.parts.map(x=>`<tr><th scope="row">${x.name}</th>${[x.v,x.vl,x.a,x.aw].map(n=>`<td>${cell(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
  }catch(e){results.textContent='Nessun risultato per le quote inserite.';breakdown.replaceChildren();error.textContent=e.message;error.hidden=false;}
 }
 form.addEventListener('submit',e=>{e.preventDefault();run();});
 kind.addEventListener('change',()=>{build();toggle();run();});
 unit.addEventListener('change',()=>{
- const scale=previousUnit==='m'?1000:0.001;
- for(const el of form.querySelectorAll('input:not([type=checkbox])')){const n=number(el);if(Number.isFinite(n))el.value=String(Number((n*scale).toPrecision(14))).replace('.',',');}
+ for(const el of form.querySelectorAll('input:not([type=checkbox])'))convert(el,previousUnit,unit.value);
  previousUnit=unit.value;run();
 });
 fields.addEventListener('change',e=>{if(e.target.matches('select,#boot-on')){toggle();run();}});

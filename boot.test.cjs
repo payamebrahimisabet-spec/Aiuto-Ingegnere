@@ -25,4 +25,8 @@ assert.throws(()=>calc({...g,h:0,boot:{...g.boot,position:.1}}));
 assert.throws(()=>calc({...g,h:0,boot:{...g.boot,diameter:2}}));
 assert.throws(()=>calc({...g,h:0,boot:{...g.boot,length:0}}));
 assert.throws(()=>calc({...g,h:3}));
+// Boot a filo del mantello con quote convertite da mm: l'arrotondamento non deve farlo rifiutare.
+for(let L=500;L<6000;L+=50)for(const d of [100,150,300,350])for(const p of [d/2,L-d/2])
+ assert.doesNotThrow(()=>calc({...g,h:0,length:L*.001,boot:{...g.boot,diameter:d*.001,position:p*.001}}));
+assert.throws(()=>calc({...g,h:0,boot:{...g.boot,position:.249}}));
 console.log('Test boot superati.');

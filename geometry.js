@@ -1,4 +1,4 @@
-/* Aiuto Ingegnere v0.2.2 | quote interne SI */
+/* Aiuto Ingegnere v0.2.3 | quote interne SI */
 (function(root){
 'use strict';
 const P=Math.PI, disk=r=>P*r*r;
@@ -82,8 +82,11 @@ function withBoot(g){
  const R=dim(g.diameter,'Diametro interno del vessel')/2, L=dim(g.length,'Tratto cilindrico');
  const b=g.boot, r=dim(b.diameter,'Diametro interno del boot')/2, len=dim(b.length,'Tratto cilindrico del boot');
  if(r>=R)throw new Error('Il diametro del boot deve essere minore del diametro del vessel.');
- const pos=b.position??L/2;
- if(!Number.isFinite(pos)||pos<r||pos>L-r)throw new Error('L’apertura del boot deve rientrare interamente nel mantello cilindrico.');
+ let pos=b.position??L/2;
+ // Tolleranza per l'arrotondamento m/mm: un boot a filo del mantello è ammesso.
+ const tol=1e-9*L;
+ if(L<2*r-tol||!Number.isFinite(pos)||pos<r-tol||pos>L-r+tol)throw new Error('L’apertura del boot deve rientrare interamente nel mantello cilindrico.');
+ pos=Math.max(r,Math.min(L-r,pos));
  const head=heads.profile(b.head,r), drop=len+head.d, max=drop+2*R;
  level(g.h,max);
  const z=g.h===max?2*R:g.h-drop;
