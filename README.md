@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.10
+# Aiuto Ingegnere v0.10.1
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -135,7 +135,7 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 ### Modulo 07 · Tubazioni
 - **7.1 Dimensioni del tubo:** ASME B36.10M (carbonio) e B36.19M (inox): DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
-- **7.2 Rating delle flange ASME B16.5:** gruppi 1.1, 2.1, 2.2; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
+- **7.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
 
 ### Modulo 08 · Aria umida
 - Psicrometria ASHRAE 2017 (saturazione IAPWS): da bulbo secco e una seconda grandezza (UR, bulbo umido, rugiada, x, h) tutte le proprietà, con diagramma psicrometrico e punto operativo. Pressione o altitudine.

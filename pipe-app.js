@@ -47,7 +47,7 @@ function runTubo(){
 const PU=[['barg',1],['psig',0.0689475729],['kPag',0.01],['MPag',10],['kg/cm²g',0.980665]];
 const TU=[['°C',t=>t,t=>t],['°F',t=>(t-32)/1.8,t=>t*1.8+32]];
 $('s-rating').innerHTML=`<section class="panel"><h2>Rating delle flange · ASME B16.5</h2><form autocomplete="off"><div class="mix-top">
-${select('r-g','Gruppo di materiale',Object.entries(P.GROUPS).map(([k,g])=>[k,g.name]),'1.1')}</div><p class="muted" id="r-spec"></p>
+${select('r-g','Gruppo di materiale',P.ORDER.map(k=>[k,P.GROUPS[k].name]),'1.1')}</div><p class="muted" id="r-spec"></p>
 <div class="mix-top">${qty('r-t','Temperatura di progetto',TU.map(u=>u[0]),'°C')}${qty('r-p','Pressione di progetto',PU.map(u=>u[0]),'barg')}</div>
 <p class="muted">Inserisci T, P o entrambe: con T ottieni la pressione massima di ogni classe, con P la temperatura massima, con entrambe la classe minima.</p>
 <div id="r-out" aria-live="polite"></div></form></section><section class="panel moody-panel"><h2>Diagramma pressione–temperatura</h2><figure id="r-chart"></figure></section>`;
@@ -72,7 +72,7 @@ function runRating(){
   h+=`<div class="spec-verdict ${best?'good':'bad'}"><b>${best?`✓ Classe minima: ${best.c}`:'✗ Nessuna classe B16.5 basta'}</b>${best?` · a ${fT(T)} ${tu[0]} regge fino a ${fP(best.pm)} ${pu[0]}.`:` a ${fT(T)} ${tu[0]} e ${fP(Pb)} ${pu[0]}.`}</div>`;
  }
  h+=`<table class="units plain spec"><thead><tr><th scope="col">Classe</th>${T!==null?`<th scope="col">P max a ${fT(T)} ${tu[0]}</th>`:''}${Pb!==null?`<th scope="col">T max a ${fP(Pb)} ${pu[0]}</th>`:''}${T!==null&&Pb!==null?'<th scope="col">Esito</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr${r.ok===false?' class="dim"':''}><th scope="row">${r.c}</th>${T!==null?`<td>${r.pm==null?'—':fP(r.pm)+' '+pu[0]}</td>`:''}${Pb!==null?`<td>${r.tm==null?'—':(r.tm>=tmaxC-1e-9?'≥ ':'')+fT(r.tm)+' '+tu[0]}</td>`:''}${r.ok===null?'':`<td>${r.ok?'✓ OK':'✗ No'}</td>`}</tr>`).join('')}</tbody></table>`;
- const notes=[];if(T!==null&&T>425&&g==='1.1')notes.push(G.note);if(T!==null&&T>538&&g!=='1.1')notes.push(G.note);
+ const notes=[];if(G.note&&((T!==null&&T>G.noteT)||(T===null&&Pb!==null)))notes.push(G.note);
  if(T!==null&&T<38)notes.push('Tra −29 e 38 °C vale il rating della prima riga.');
  h+=notes.map(n=>`<p class="muted">${esc(n)}</p>`).join('')+'<p class="muted">Pressioni relative. Valori intermedi interpolati linearmente, come ammesso dalla norma.</p>';
  $('r-out').innerHTML=h;chart(g,T,Pb);
