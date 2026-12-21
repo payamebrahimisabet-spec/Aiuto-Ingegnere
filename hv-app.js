@@ -17,6 +17,10 @@ const table=rows=>`<table class="units plain hv"><thead><tr><th scope="col">Unit
 const list=rows=>`<table class="units plain"><tbody>${rows.map(([k,v,u])=>`<tr><th scope="row">${k}</th><td>${v}${u?` <small>${u}</small>`:''}</td></tr>`).join('')}</tbody></table>`;
 const notes=msg=>msg.length?`<div class="note-box">${msg.map(([t,b])=>`<p${b?' class="bad"':''}>${t}</p>`).join('')}</div>`:'';
 const cards=(l,h,u)=>`<div class="hv-cards"><div class="state-card"><span>LHV · PCI, inferiore</span><div class="big"><strong>${l}</strong> <span>${u}</span></div></div><div class="state-card"><span>HHV · PCS, superiore</span><div class="big"><strong>${h}</strong> <span>${u}</span></div></div></div>`;
+// Valori di accettabilità per la rete italiana di trasporto: DM 18/05/2018 e modifiche (Wobbe max 53,00),
+// come nei Codici di rete. PCS, Wobbe e Sm³ a 15 °C / 15 °C, 101,325 kPa.
+const SPEC={it:{name:'Italia, rete di trasporto',W:[47.31,53],PCS:[34.95,45.28],d:[.555,.7],comp:[['CO2',2.5],['O2',.6],['H2',2],['CO',.1]]}};
+const LIM=[['W','Indice di Wobbe, MJ/Sm³'],['PCS','PCS, MJ/Sm³'],['d','Densità relativa']];
 const KC=4.1868,BTU=1.05505585262,LB=.45359237;
 // Da MJ/kg alle altre unità di massa.
 const MASS=[['MJ/kg',1],['kJ/kg',1000],['kcal/kg',1000/KC],['kWh/kg',1/3.6],['Btu/lb',1000*LB/BTU]];
@@ -33,14 +37,43 @@ $('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autoc
 <p class="muted">Scrivi formula o nome: CH4, etano, i-C4, H2, CO, NH3, N2… Le colonne verdi sono i risultati.</p>
 <div class="table-scroll"><table class="mix"><thead id="g-head"></thead><tbody id="g-rows"></tbody><tfoot id="g-foot"></tfoot></table></div>
 <div class="mix-actions"><button type="button" id="g-add">+ Aggiungi riga</button><button type="button" id="g-copy" class="ghost">Copia risultati</button></div><div id="g-out" aria-live="polite"></div>
+<h3>Specifica di rete</h3><div class="mix-top">${select('g-spec','Confronta con',[['no','Nessuna'],['it','Italia · rete di trasporto'],['custom','Limiti personalizzati']],'it')}</div>
+<div id="g-lim" class="lim-grid" hidden>${LIM.map(([k,l])=>`<span>${l}</span><input data-l="${k}0" inputmode="decimal" aria-label="${l} minimo" placeholder="min"><input data-l="${k}1" inputmode="decimal" aria-label="${l} massimo" placeholder="max">`).join('')}</div>
+<div id="g-spec-out" aria-live="polite"></div>
 <details><summary>Componenti disponibili</summary><p class="muted">${H.FUELS.map(f=>`${f[0]} (${pretty(f[1])})`).join(', ')}. Inerti: ${H.INERT.map(f=>`${f[0].toLowerCase()} (${pretty(f[1])})`).join(', ')}, vapore d’acqua, aria.</p></details></form></section>`;
 let copyText='',G=null,Lq=null;
+function spec(){
+ const sel=$('g-spec').value,out=$('g-spec-out');$('g-lim').hidden=sel!=='custom';
+ if(sel==='no'||!G){out.innerHTML=sel==='no'?'':'<p class="muted">Compila la tabella per il confronto.</p>';return;}
+ let S=SPEC[sel];
+ if(sel==='custom'){
+  S={name:'limiti personalizzati',comp:[]};let bad=false;
+  for(const [k] of LIM)S[k]=[0,1].map(j=>{const el=document.querySelector(`[data-l=${k}${j}]`),t=el.value.trim(),v=parse(t);el.removeAttribute('aria-invalid');if(!t)return null;if(!(v>=0)){el.setAttribute('aria-invalid','true');bad=true;}return v;});
+  if(bad){out.innerHTML='<p class="muted">Correggi i limiti in rosso.</p>';return;}
+  mem.lim=Object.fromEntries(LIM.map(([k])=>[k,S[k]]));try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}
+ }
+ // Sempre a 15 °C di combustione, come richiesto dalla specifica, qualunque sia la scelta sopra.
+ const m=H.mixture(G.rows,$('g-basis').value,15),{Z,missing}=H.z15(G.rows,m.mol),pcs=m.hhv/H.V.standard/1000/Z,d=m.rel*H.ZAIR15/Z,val={PCS:pcs,W:pcs/Math.sqrt(d),d};
+ const tot=m.mol.reduce((s,x)=>s+x,0),pct=f=>100*G.rows.reduce((s,r,i)=>s+(r.f.formula===f?m.mol[i]:0),0)/tot;
+ const rows=[],near=[];let fail=0;
+ for(const [k,l] of LIM){const [a,b]=S[k]||[];if(a==null&&b==null)continue;const v=val[k],ok=(a==null||v>=a)&&(b==null||v<=b);if(!ok)fail++;
+  if(ok&&[a,b].some(x=>x!=null&&Math.abs(v-x)/x<.003))near.push(l.split(',')[0]);
+  rows.push([l,fmt(v),a!=null&&b!=null?`${fmt(a)} – ${fmt(b)}`:a!=null?`≥ ${fmt(a)}`:`≤ ${fmt(b)}`,ok]);}
+ for(const [f,max] of S.comp){const v=pct(f),ok=v<=max;if(!ok)fail++;rows.push([`${pretty(f)}, % mol`,fmt(v),`≤ ${fmt(max)}`,ok]);}
+ if(!rows.length){out.innerHTML='<p class="muted">Inserisci almeno un limite.</p>';return;}
+ out.innerHTML=`<div class="spec-verdict ${fail?'bad':'good'}"><b>${fail?'✗ Fuori specifica':'✓ In specifica'}</b> · ${esc(S.name)}${fail?`: ${fail} parametr${fail>1?'i':'o'} fuori limite.`:'.'}</div>`
+ +`<table class="units plain spec"><thead><tr><th scope="col">Parametro</th><th scope="col">Valore</th><th scope="col">Limite</th><th scope="col">Esito</th></tr></thead><tbody>${rows.map(([l,v,lim,ok])=>`<tr${ok?'':' class="bad"'}><th scope="row">${l}</th><td>${v}</td><td>${lim}</td><td>${ok?'✓ OK':'✗ Fuori'}</td></tr>`).join('')}</tbody></table>`
+ +(near.length?notes([[`${near.join(' e ')} entro lo 0,3% da un limite: verifica con l’analisi e il calcolo ufficiali.`]]):'')+(missing.length?notes([[`Senza fattore di somma ISO 6976 per ${missing.map(esc).join(', ')}: per questi componenti uso il gas ideale.`]]):'')
+ +`<p class="muted">Gas reale come ISO 6976:2016 (Z = ${fmt(Z,6)}). Calcolo a 15 °C di combustione e su Sm³ a 15 °C, come nella specifica${$('g-t').value==='15'?'':', anche se sopra hai scelto 25 °C'}. Punti di rugiada, zolfo e composti in tracce non si ricavano da questa tabella.</p>`;
+}
 function addRow(focus){
  const r=document.createElement('tr');
  r.innerHTML='<th scope="row"><input data-k="name" aria-label="Componente" autocapitalize="off" autocorrect="off" spellcheck="false"><small class="mix-note"></small></th><td><input data-k="x" aria-label="Quantità %" inputmode="decimal"></td><td class="del"><button type="button" class="mix-del" aria-label="Elimina riga">×</button></td>';
  $('g-rows').append(r);if(focus)r.querySelector('input').focus();return r;
 }
 for(let i=0;i<4;i++)addRow();
+if(mem.lim)for(const [k,v] of Object.entries(mem.lim))v.forEach((x,j)=>{const el=document.querySelector(`[data-l=${k}${j}]`);if(el&&x!=null)el.value=String(x).replace('.',',');});
+document.getElementById('g-lim').addEventListener('input',e=>{e.stopPropagation();spec();});
 $('g-rows').querySelector('input').placeholder='es. CH4';
 $('g-add').addEventListener('click',()=>{addRow(true);runGas();});
 $('g-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('g-rows').children.length)addRow();runGas();});
@@ -80,7 +113,7 @@ function runGas(){
  }
  $('g-copy').disabled=!ok;
  G=null;
- if(!ok){$('g-foot').innerHTML='';$('g-out').innerHTML=notes(msg)+'<p class="muted">Per ogni riga servono componente e quantità. Puoi lasciarne una vuota: sarà il resto a 100.</p>';return;}
+ if(!ok){spec();$('g-foot').innerHTML='';$('g-out').innerHTML=notes(msg)+'<p class="muted">Per ogni riga servono componente e quantità. Puoi lasciarne una vuota: sarà il resto a 100.</p>';return;}
  if(Math.abs(sum-100)>.005)msg.push([`La somma è ${fmt(sum)}%, non 100%: i risultati sono normalizzati a 100.`]);
  if(wet)msg.push(['L’HHV comprende la condensazione del vapore d’acqua già presente nel gas, come da ISO 6976.']);
  const m=H.mixture(rows,basis,t),k=unitFactor(u,m.M),L=m.lhv/m.M,S=m.hhv/m.M;
@@ -90,9 +123,10 @@ function runGas(){
  const kgs=q===null?null:q/3600*({'kg/h':1,'kmol/h':m.M,'Nm³/h':m.M/1000/H.V.normal,'Sm³/h':m.M/1000/H.V.standard})[$('g-q-u').value];
  $('g-out').innerHTML=notes(msg)+cards(fmt(m.lhv*k),fmt(m.hhv*k),u)+(kgs!==null?power(kgs,L,S):'')
  +'<h3>In tutte le unità</h3>'+table(all.map(([n,a,b])=>[n,fmt(a),fmt(b)]))
- +'<h3>Altre proprietà</h3>'+list([['Massa molare media',fmt(m.M),'kg/kmol'],['Densità a 0 °C',fmt(m.M/1000/H.V.normal),'kg/Nm³'],['Densità relativa all’aria',fmt(m.rel),''],['Indice di Wobbe superiore',fmt(m.hhv/H.V.standard/1000/Math.sqrt(m.rel)),'MJ/Sm³'],['Indice di Wobbe inferiore',fmt(m.lhv/H.V.standard/1000/Math.sqrt(m.rel)),'MJ/Sm³']]);
+ +'<h3>Altre proprietà</h3>'+list([['Massa molare media',fmt(m.M),'kg/kmol'],['Densità a 0 °C',fmt(m.M/1000/H.V.normal),'kg/Nm³'],['Densità relativa all’aria',fmt(m.rel),''],['Indice di Wobbe superiore, gas ideale',fmt(m.hhv/H.V.standard/1000/Math.sqrt(m.rel)),'MJ/Sm³'],['Indice di Wobbe inferiore, gas ideale',fmt(m.lhv/H.V.standard/1000/Math.sqrt(m.rel)),'MJ/Sm³']]);
  const n=v=>String(Number(v.toPrecision(7))).replace('.',',');
  G={rows,m,kgs,t};
+ spec();
  copyText=[['Componente',colName],...rows.map(r=>[r.f.name,n(r.x)]),[''],['Unità','LHV','HHV'],...all.map(([a,b,c])=>[a,n(b),n(c)]),['Massa molare kg/kmol',n(m.M)],[`Combustione a ${t} °C, gas ideale`]].map(r=>r.join('\t')).join('\n');
 }
 
@@ -182,7 +216,7 @@ function runComb(){
 
 const RUN={gas:runGas,liq:runLiq,comb:runComb};
 document.addEventListener('submit',e=>e.preventDefault());
-document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();if(s.id!=='s-comb')runComb();});
+document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();if(s&&s.id!=='s-comb')runComb();});
 document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;mem[e.target.id]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}RUN[s.id.slice(2)]();if(s.id!=='s-comb')runComb();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'gas';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 addEventListener('hashchange',go);go();runGas();runLiq();runComb();

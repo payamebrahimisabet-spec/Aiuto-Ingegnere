@@ -92,6 +92,14 @@ function combustion(a,opt){
 // Correzione all'O2 di riferimento come nella Direttiva 2010/75/UE, allegato VI.
 const o2correct=(c,o2m,o2r)=>c*(21-o2r)/(21-o2m);
 const NO2=46.0055;
-const api={AIRC,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
+// Fattori di somma a 15 °C (ISO 6976:2016, tabella 2): Z = 1 − (Σ xᵢ·sᵢ)². Aria: Z = 0,999585.
+const S15={Metano:.04452,Etano:.0919,Propano:.1344,'n-Butano':.184,Isobutano:.1722,'n-Pentano':.2361,Isopentano:.2251,'n-Esano':.3001,'n-Eptano':.3668,'n-Ottano':.4346,
+ Etilene:.08,Propilene:.1265,Acetilene:.0837,Benzene:.272,Toluene:.3421,Metanolo:.3578,Idrogeno:0,'Monossido di carbonio':.0224,'Idrogeno solforato':.1,Ammoniaca:.1095,
+ 'Acido cianidrico':.2966,'Solfuro di carbonile':.114,'Solfuro di carbonio':.1949,Azoto:.017,'Anidride carbonica':.0752,Ossigeno:.0283,Argon:.0283,Elio:.0002,
+ 'Anidride solforosa':.1449,'Vapore d’acqua':.2345,Aria:Math.sqrt(1-.999585)};
+const ZAIR15=.999585;
+// Fattore di compressibilità a 15 °C e 1 atm; missing = componenti senza fattore tabulato.
+function z15(rows,mol){const tot=mol.reduce((a,b)=>a+b,0);let s=0;const missing=[];rows.forEach((r,i)=>{const f=S15[r.f.name];if(f===undefined)missing.push(r.f.name);else s+=mol[i]/tot*f;});return {Z:1-s*s,missing};}
+const api={AIRC,S15,ZAIR15,z15,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
 if(node)module.exports=api;else root.aiutoHV=api;
 })(globalThis);

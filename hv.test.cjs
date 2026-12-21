@@ -27,4 +27,8 @@ near(H.o2correct(50,6,3),60,1e-12);near(H.NO2/22.414,2.0525,1e-4);
 // Acqua nel combustibile: nessun ossigeno richiesto, solo vapore nei fumi.
 const s=H.solidAtoms({C:85,H:15,O:0,N:0,S:0,A:0,W:0}),s2=H.solidAtoms({C:68,H:12,O:0,N:0,S:0,A:0,W:20});near(H.combustion(s2.a,{excess:0}).need,.8*H.combustion(s.a,{excess:0}).need,1e-9);
 const g=H.gasAtoms([{f:ch4},{f:H.find('NH3')},{f:H.find('N2')}],[.9,.05,.05]);near(g.fuelN,.05,1e-12);near(g.a.N,.15,1e-12);
+// Gas della centrale San Giorgio Mare (dati MASE): PCS 37,822 MJ/Sm³, Wobbe 50,325, densità relativa 0,5648.
+{const comp=[['CH4',98.52],['C2H6',.4],['C3H8',.2],['i-C4',.06],['n-C4',.03],['i-C5',.02],['n-C5',.01],['CO2',.21],['N2',.56]],rows=comp.map(([n,x])=>({f:H.find(n),x}));
+ const m=H.mixture(rows,'mol',15),{Z}=H.z15(rows,m.mol),pcs=m.hhv/H.V.standard/1000/Z,d=m.rel*H.ZAIR15/Z;
+ near(pcs,37.822,4e-4);near(d,.5648,4e-4);near(pcs/Math.sqrt(d),50.325,4e-4);}
 console.log('Test potere calorifico superati.');
