@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v0.4
+# Aiuto Ingegnere v0.5
 
-Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. Modulo 03 (`unita.html`): conversione unità. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. Modulo 03 (`unita.html`): conversione unità. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -67,6 +67,12 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 44 grandezze e 486 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
 
+## Modulo 04 · Ammoniaca
+
+Stessa interfaccia del modulo 02 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido.
+
+La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `ammonia.test.cjs` contiene i valori di controllo pubblicati per il trasporto e le verifiche di coerenza.
+
 ## Novità v0.2.4
 
 - Ogni campo mostra la sua sigla, la stessa riportata sullo sketch; il campo attivo evidenzia la quota.
@@ -93,7 +99,7 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` e `node units.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` e `node ammonia.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

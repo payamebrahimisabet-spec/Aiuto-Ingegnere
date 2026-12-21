@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const S=aiutoSteam,$=id=>document.getElementById(id),form=$('steam'),state=$('state'),system=$('system'),results=$('results'),alerts=$('alerts'),diagram=$('diagram'),copy=$('copy');
+const S=aiutoFluid,$=id=>document.getElementById(id),form=$('steam'),state=$('state'),system=$('system'),results=$('results'),alerts=$('alerts'),diagram=$('diagram'),copy=$('copy');
 const id=x=>x, by=k=>x=>x*k;
 // Ogni sistema: unità e conversione dalle unità interne (K, MPa, kg/m³, kJ/kg, kJ/(kg·K), Pa·s, W/(m·K), N/m).
 const energy=(u,k)=>({h:[u,by(k)],u:[u,by(k)],a:[u,by(k)],g:[u,by(k)]});
@@ -84,7 +84,7 @@ function checkPatm(){
 function limits(k){
  if(k==='x')return [0,1];
  if(saturated())return k==='T'?[S.TMIN,S.TC]:[S.PMIN,S.PC];
- return k==='T'?[S.TMIN,state.value==='sub'?S.TC:S.TMAX]:[0,100];
+ return k==='T'?[S.TMIN,state.value==='sub'?S.TC:S.TMAX]:[0,S.ui.pmax(0)];
 }
 function build(){
  $('picks').hidden=system.value!=='custom';
@@ -141,7 +141,7 @@ function read(ask){
   for(const k of ['p','T'])$('in-'+k).closest('label').classList.toggle('derived',k===other&&!!store[other]);
  }
  if(!ok||saturated())return ok?q:null;
- if(q.T>S.T25&&q.p>50){message('p',`Sopra ${show('T',S.T25)} la formulazione arriva a ${show('p',50)}.`);return null;}
+ if(q.p>S.ui.pmax(q.T)){message('p',`A questa temperatura la formulazione arriva a ${show('p',S.ui.pmax(q.T))}.`);return null;}
  if(q.p<=S.PC){
   const ts=q.p<S.PMIN?0:Math.min(S.TC,S.tsat(q.p)), at=`A ${show('p',q.p)} la saturazione è a ${show('T',ts)}`;
   if(ts&&Math.abs(q.T-ts)<1e-5*ts){message('T',`${at}: su questa linea T e P non bastano. Scegli liquido saturo, vapore saturo o bifasico.`);return null;}
@@ -154,7 +154,7 @@ function describe(q,o){
  const d=x=>show('dT',x,4);
  if(o.T>S.TC&&o.p>S.PC)return ['Fluido supercritico','Oltre il punto critico liquido e vapore non si distinguono.'];
  if(o.p>S.PC)return ['Liquido compresso','Pressione oltre quella critica: non c’è una temperatura di saturazione.'];
- if(o.p<S.PMIN)return ['Vapore surriscaldato','Pressione sotto quella di saturazione a 0 °C.'];
+ if(o.p<S.PMIN)return ['Vapore surriscaldato',`Pressione sotto quella di saturazione ${S.ui.low}.`];
  const ts=S.tsat(o.p);
  return o.T>ts?['Vapore surriscaldato',`${d(o.T-ts)} sopra la saturazione (Tsat = ${show('T',ts)}).`]:['Liquido sottoraffreddato',`${d(ts-o.T)} sotto la saturazione (Tsat = ${show('T',ts)}).`];
 }
@@ -171,17 +171,14 @@ function render(cols,title,note){
  copy.hidden=false;
 }
 function warnings(o){
- const w=[];
- if(Math.abs(o.T-S.TC)<5&&Math.abs(o.p-S.PC)<1.5)w.push('Sei vicino al punto critico: cp, cv, β, κT e λ cambiano moltissimo e possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95.');
- if(o.T>1173.15)w.push(`Viscosità, conduttività e Prandtl non sono dati: le correlazioni IAPWS arrivano a ${show('T',1173.15)}.`);
- if(o.T>873.15)w.push(`La costante dielettrica non è data: la correlazione IAPWS arriva a ${show('T',873.15)}.`);
+ const w=S.ui.notes(o,show);
  return w.length?`<div class="alert alert-standard"><strong>⚠ Attenzione</strong><ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
 }
 // Diagramma T-s: campana di saturazione, isobara e punto di stato.
 const dome=(()=>{const f=[],g=[];for(let i=0;i<=90;i++){const t=S.TMIN+(S.TC-S.TMIN)*(1-(1-i/90)**2),q=S.saturation({T:t});f.push([q.f.s,t,q.p,'Liquido saturo']);g.push([q.g.s,t,q.p,'Vapore saturo']);}return [...f,...g.reverse()];})();
 let points=[];
 function draw(o){
- const W=620,H=400,L=74,B=60,top=16,right=16,u=U(),Tmax=Math.max(923.15,o?Math.min(S.TMAX,o.T+80):0),smin=0,smax=Math.max(10,o?Math.ceil(o.s+.5):0);
+ const W=620,H=400,L=74,B=60,top=16,right=16,u=U(),Tmax=Math.max(S.ui.chart.Tmax,o?Math.min(S.TMAX,o.T+80):0),smin=0,smax=Math.max(S.ui.chart.smax,o?Math.ceil(o.s+.5):0);
  const X=s=>L+(s-smin)/(smax-smin)*(W-L-right),Y=t=>H-B-(t-S.TMIN)/(Tmax-S.TMIN)*(H-B-top);
  const path=a=>a.map(([s,t],i)=>`${i?'L':'M'}${X(s).toFixed(1)} ${Y(t).toFixed(1)}`).join('');
  const ticks=(a,b,n)=>{const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),st=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=r),out=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9;v+=st)out.push(v);return out;};
@@ -201,7 +198,7 @@ function draw(o){
  ${tS.map(v=>txt(X(v/sk),H-B+24,short(v,3),'sk-center')).join('')}
  ${txt(W-right,H-6,`s · ${u.s[0]}`,'sk-end ts-axis')}${txt(L+8,top+16,`T · ${u.T[0]}`,'ts-axis')}
  <path d="${path(dome)}Z" class="ts-dome-fill"/>${iso.length?`<path d="${path(iso)}" class="ts-iso"/>`:''}<path d="${path(dome)}" class="ts-dome"/>
- ${txt(X(4.9),Y(400),'Bifasico','sk-center')}${txt(X(1.6),Y(610),'Liquido','sk-center')}${txt(X(8.6),Y(560),'Vapore','sk-center')}
+ ${S.ui.chart.labels.map(([t,s,T])=>txt(X(s),Y(T),t,'sk-center')).join('')}
  ${endLabel?txt(Math.min(X(endLabel[0])-10,W-right),Math.max(top+16,Y(endLabel[1])+16),show('p',o.p,4),'sk-end ts-iso-label'):''}
  ${o?`<circle cx="${X(o.s)}" cy="${Y(o.T)}" r="9" class="ts-point"/>`:''}
  <g class="ts-hover" hidden><circle r="6" class="ts-dot"/></g></svg><p class="muted ts-tip" aria-live="off">${o?'Punto rosa: il tuo stato. Linea tratteggiata: isobara. ':'Campana di saturazione. '}Tocca una curva per leggerne i valori.</p>`;

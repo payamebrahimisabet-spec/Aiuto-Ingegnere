@@ -44,3 +44,4 @@ button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line)
 .units{font-size:.98rem}.units th,.units td{padding:0 8px}.units tbody tr{cursor:pointer}.units td{font-weight:700;font-variant-numeric:tabular-nums;padding:10px 8px;overflow-wrap:anywhere}.units thead th{padding:6px 8px;color:var(--muted)}.units tbody button{background:none;color:var(--ink);padding:10px 0;font-weight:600;text-align:left;width:100%;min-height:42px}
 .units .target{background:var(--tint)}.units .target button::after{content:' · arrivo';color:var(--accent);font-weight:700}.units .source button::after{content:' · partenza';color:var(--muted);font-weight:500}
 @media(max-width:380px){.mods a{padding:11px 12px}}
+@media(max-width:700px){.mods .wrap{gap:2px;overflow-x:auto;scrollbar-width:none}.mods a{padding:11px 9px;font-size:.92rem;white-space:nowrap}}

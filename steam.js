@@ -138,6 +138,16 @@ function saturation({T,p,x}){
  m.jt=g.h-f.h>1e-6?1000*T*(g.v-f.v)/(g.h-f.h):NaN; // lungo la saturazione: dTsat/dp
  return {T,p,f,g,m};
 }
-const api={R,TC,PC,TMIN,TMAX,T25,PMIN,psat,tsat,single,saturation,valid,region1,region2,region3,region5,viscosity,conductivity,tension,dielectric};
-if(node)module.exports=api;else root.aiutoSteam=api;
+const ui={
+ pmax:T=>T>T25?50:100,low:'a 0 °C',chart:{Tmax:923.15,smax:10,labels:[['Bifasico',4.9,400],['Liquido',1.6,610],['Vapore',8.6,560]]},
+ notes(o,show){
+  const w=[];
+  if(Math.abs(o.T-TC)<5&&Math.abs(o.p-PC)<1.5)w.push('Sei vicino al punto critico: cp, cv, β, κT e λ cambiano moltissimo e possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95.');
+  if(o.T>1173.15)w.push(`Viscosità, conduttività e Prandtl non sono dati: le correlazioni IAPWS arrivano a ${show('T',1173.15)}.`);
+  if(o.T>873.15)w.push(`La costante dielettrica non è data: la correlazione IAPWS arriva a ${show('T',873.15)}.`);
+  return w;
+ }
+};
+const api={ui,R,TC,PC,TMIN,TMAX,T25,PMIN,psat,tsat,single,saturation,valid,region1,region2,region3,region5,viscosity,conductivity,tension,dielectric};
+if(node)module.exports=api;else root.aiutoFluid=api;
 })(globalThis);
