@@ -93,7 +93,6 @@ function runGas(){
   const fail=(k,m)=>{g(k).setAttribute('aria-invalid','true');msg.push([at+m,true]);bad=true;};
   if(!name){bad=true;return;}
   const f=H.find(name);if(!f){fail('name','componente non in elenco. Vedi “Componenti disponibili”.');return;}
-  if(f.formula!==name&&f.name.toLowerCase()!==name.toLowerCase())note.textContent=f.formula?`${f.name}`:f.name;
   if(/^C[45]H1[02]$/i.test(name))msg.push([`${at}${pretty(f.formula)} letto come ${f.name}. Per l’isomero scrivi ${f.formula==='C4H10'?'i-C4':'i-C5'}.`]);
   if(f.formula==='H2O')wet=true;
   const row={r,f,x:parse(xt)};
@@ -128,7 +127,6 @@ function runGas(){
  const card=(l,v,un)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${un}</span></div></div>`;
  const wob=`<div class="hv-cards">${card('LHV · PCI, inferiore',fmt(m.lhv*k),u)}${card('HHV · PCS, superiore',fmt(m.hhv*k),u)}${card('Wobbe inferiore',fmt(wv.wi*wf),wu)}${card('Wobbe superiore',fmt(wv.ws*wf),wu)}</div>`;
  $('g-out').innerHTML=notes(msg)+wob+(kgs!==null?power(kgs,L,S):'')
- +'<h3>In tutte le unità</h3>'+table(all.map(([n,a,b])=>[n,fmt(a),fmt(b)]))
  +'<h3>Altre proprietà</h3>'+list([['Massa molare media',fmt(m.M),'kg/kmol'],['Densità a 0 °C',fmt(m.M/1000/H.V.normal),'kg/Nm³'],['Densità relativa all’aria',fmt(m.rel),''],['Fattore di compressibilità Z, 15 °C',fmt(w15.Z,6),'']]);
  const n=v=>String(Number(v.toPrecision(7))).replace('.',',');
  G={rows,m,kgs,t};
@@ -164,7 +162,7 @@ function runLiq(){
  if(L<=0)msg.push(['LHV nullo o negativo: il combustibile non sostiene la combustione da solo, oppure i dati non sono coerenti.']);
  const u=el?'MJ/kg':$('l-v-u').value,f=MASS.find(m=>m[0]===u)[1],kgs=q===null?null:q/3600*($('l-q-u').value==='t/h'?1000:1);
  if(el)Lq={e,L,kgs};
- $('l-out').innerHTML=notes(msg)+cards(fmt(L*f),fmt(S*f),u)+(kgs!==null&&L>0?power(kgs,L,S):'')+'<h3>In tutte le unità</h3>'+table(MASS.map(([n,k])=>[n,fmt(L*k),fmt(S*k)]))+`<p class="muted">Differenza HHV − LHV: ${fmt(gap)} MJ/kg, il calore di condensazione di ${fmt((H.HW*e.H+e.W)/100,4)} kg d’acqua per kg di combustibile.${el?' HHV stimato con Channiwala-Parikh: errore medio 1,45%. Se hai un valore misurato, usa quello.':''}</p>`;
+ $('l-out').innerHTML=notes(msg)+cards(fmt(L*f),fmt(S*f),u)+(kgs!==null&&L>0?power(kgs,L,S):'')+`<p class="muted">Differenza HHV − LHV: ${fmt(gap)} MJ/kg, il calore di condensazione di ${fmt((H.HW*e.H+e.W)/100,4)} kg d’acqua per kg di combustibile.${el?' HHV stimato con Channiwala-Parikh: errore medio 1,45%. Se hai un valore misurato, usa quello.':''}</p>`;
 }
 
 /* 6.3 Combustione, CO2 e NOx */
