@@ -19,7 +19,7 @@ for(const type of ['flat','cone','asme','asmeArc','din','nf','f']){
   assert.ok(r.vl>prev&&r.aw<=r.a);prev=r.vl;
  }
  const html=sketch(base,empty.max,drop/2,'mm','Vessel',empty.boot);
- assert.match(html,/Liquido confinato nel boot/);assert.match(html,/Sezione trasversale/);assert.doesNotMatch(html,/NaN|Infinity|undefined/);
+ assert.match(html,/Liquido confinato nel boot/);assert.match(html,/Vista laterale longitudinale/);assert.doesNotMatch(html,/Sezione trasversale/);assert.equal((html.match(/<svg\b/g)||[]).length,1);assert.doesNotMatch(html,/NaN|Infinity|undefined/);
 }
 assert.throws(()=>calc({...g,h:0,boot:{...g.boot,position:.1}}));
 assert.throws(()=>calc({...g,h:0,boot:{...g.boot,diameter:2}}));

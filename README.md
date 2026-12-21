@@ -16,7 +16,7 @@ Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in
 
 ## Sketch interattivo
 
-La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Per i vessel orizzontali è presente la sezione trasversale del mantello. Assi e giunzioni sono tratteggiati; A e B indicano le profondità assiali complessive dei fondi. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote geometriche non valide lo sketch non è mostrato.
+La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Per i vessel orizzontali senza boot è presente anche la sezione trasversale del mantello. Assi e giunzioni sono tratteggiati; A e B indicano le profondità assiali complessive dei fondi. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote geometriche non valide lo sketch non è mostrato.
 
 ## Fondi bombati: modelli geometrici
 
@@ -38,7 +38,7 @@ Riferimenti geometrici: [S.I.F.E.A. (ASME 2:1 e DIN 28013)](https://www.sifea.it
 
 Disponibile solo per il vessel cilindrico orizzontale. Il boot è un cilindro verticale, centrato trasversalmente e aperto direttamente nel mantello. Si impostano diametro interno, lunghezza cilindrica sotto la quota del punto più basso del mantello, posizione assiale (dal bordo sinistro del solo mantello, vuota per il centro) e tipo di fondo. L'apertura deve rientrare nel mantello e il diametro del boot deve essere inferiore al diametro del vessel. Per fondi bombati, il collarino inserito si aggiunge alla lunghezza cilindrica del boot: non inserirlo due volte.
 
-Con boot attivo, h = 0 al punto interno più basso del fondo del boot. La quota del punto più basso del mantello è la lunghezza cilindrica del boot più la profondità complessiva del suo fondo. Sotto questa quota il liquido è solo nel boot; sopra, si estende al vessel. Le due sezioni dello sketch usano la stessa quota di liquido.
+Con boot attivo, h = 0 al punto interno più basso del fondo del boot. La quota del punto più basso del mantello è la lunghezza cilindrica del boot più la profondità complessiva del suo fondo. Sotto questa quota il liquido è solo nel boot; sopra, si estende al vessel. Con boot attivo lo sketch mostra una sola vista laterale longitudinale, con entrambi i fondi del vessel e il boot sotto il mantello nella posizione impostata.
 
 L'innesto a sella è modellato come intersezione ideale tra i due cilindri: il volume già incluso nel vessel non è contato due volte e l'apertura è sottratta alla superficie interna e bagnata del mantello. Nella zona di transizione, il pelo libero è l'area dell'unione delle sezioni orizzontali. Non si modellano sporgenze interne, raccordi reali, spessori dell'innesto, geometrie disassate trasversalmente o interfacce tra due liquidi.
 
