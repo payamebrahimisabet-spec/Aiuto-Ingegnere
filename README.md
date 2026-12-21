@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.7.2
+# Aiuto Ingegnere v0.7.3
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -108,9 +108,13 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 - Corretto il ripristino dell'unità dopo la ricarica della pagina.
 - Su telefono: nessuno scorrimento orizzontale della pagina e quote dello sketch leggibili.
 
+## Pubblicare una nuova versione
+
+Aggiorna il numero in `version.json` e nelle cinque pagine (testo in alto e `?v=`). All'apertura `update.js` legge `version.json` dalla rete e ricarica la pagina se è vecchia; se l'app era già aperta mostra un pulsante, così i dati scritti non si perdono.
+
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` e `node calc.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` `node calc.test.cjs` e `node versione.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 
