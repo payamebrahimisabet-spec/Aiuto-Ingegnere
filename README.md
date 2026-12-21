@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.3
+# Aiuto Ingegnere v0.3.1
 
 Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -56,7 +56,7 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 Formulazione IAPWS-IF97, base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Pressioni assolute.
 
-Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, energia interna, Helmholtz, Gibbs, cp, cv, cp/cv, espansione termica, compressibilità isoterma, Joule-Thomson, viscosità dinamica e cinematica, conduttività, Prandtl, tensione superficiale, costante dielettrica. Quattro sistemi di unità: metrico, SI, tecnico, US.
+Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, energia interna, Helmholtz, Gibbs, cp, cv, cp/cv, espansione termica, compressibilità isoterma, Joule-Thomson, viscosità dinamica e cinematica, conduttività, Prandtl, tensione superficiale, costante dielettrica. Sistemi di unità: metrico, SI, tecnico, US e misto, con pressione, temperatura, lunghezza, energia e massa a scelta. Negli stati saturi si scrive T oppure P e l’altra si calcola.
 
 - Campo: 0–800 °C fino a 100 MPa, 800–2000 °C fino a 50 MPa. Trasporto fino a 900 °C (IAPWS R12-08 e R15-11, forma industriale), dielettrica fino a 600 °C (R8-97), tensione superficiale in saturazione (R1-76).
 - Nella regione 3 la densità si ricava per bisezione dall'equazione di base, non dalle equazioni inverse approssimate.

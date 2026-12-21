@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const S=aiutoSteam,$=id=>document.getElementById(id),form=$('steam'),state=$('state'),known=$('known'),system=$('system'),results=$('results'),alerts=$('alerts'),diagram=$('diagram'),copy=$('copy');
+const S=aiutoSteam,$=id=>document.getElementById(id),form=$('steam'),state=$('state'),system=$('system'),results=$('results'),alerts=$('alerts'),diagram=$('diagram'),copy=$('copy');
 const id=x=>x, by=k=>x=>x*k;
 // Ogni sistema: unità e conversione dalle unità interne (K, MPa, kg/m³, kJ/kg, kJ/(kg·K), Pa·s, W/(m·K), N/m).
 const energy=(u,k)=>({h:[u,by(k)],u:[u,by(k)],a:[u,by(k)],g:[u,by(k)]});
@@ -13,6 +13,23 @@ const SYSTEMS={
  mks:{T:['°C',t=>t-273.15,t=>t+273.15],p:['kgf/cm²(a)',by(1/KGF),by(KGF)],...metric,...energy('kcal/kg',1/4.1868),...heat('kcal/(kg·°C)',1/4.1868),alpha:['1/°C',id],kT:['cm²/kgf',by(KGF)],k:['kcal/(h·m·°C)',by(3.6/4.1868)],sigma:['kgf/m',by(1/9.80665)],jt:['°C·cm²/kgf',by(KGF)],dT:['°C',id]},
  us:{T:['°F',t=>t*1.8-459.67,t=>(t+459.67)/1.8],p:['psia',by(1/PSI),by(PSI)],v:['ft³/lb',by(16.018463373960142)],rho:['lb/ft³',by(1/16.018463373960142)],nu:['ft²/h',by(3600/.09290304)],mu:['lb/(ft·h)',by(3600*.3048/.45359237)],...energy('Btu/lb',1/2.326),...heat('Btu/(lb·°F)',1/4.1868),alpha:['1/°F',by(1/1.8)],kT:['1/psi',by(PSI)],k:['Btu/(h·ft·°F)',by(1/1.730734666)],sigma:['lbf/ft',by(.3048/4.4482216152605)],jt:['°F/psi',by(1.8*PSI)],dT:['°F',by(1.8)]}
 };
+// Sistema misto: unità derivate dalle scelte. [etichetta, fattore da unità interna].
+const PICK={
+ p:{'bar(a)':10,'MPa(a)':1,'kPa(a)':1000,'Pa(a)':1e6,'kgf/cm²(a)':1/KGF,'atm':1/.101325,'mmHg(a)':1e6/133.322387415,'psia':1/PSI},
+ T:{'°C':0,'K':0,'°F':0},
+ L:{m:1,cm:100,mm:1000,ft:1/.3048,in:1/.0254},
+ E:{kJ:1,J:1000,MJ:.001,kcal:1/4.1868,Btu:1/1.05505585262,kWh:1/3600},
+ M:{kg:1,g:1000,lb:1/.45359237}
+};
+const picks={p:'bar(a)',T:'°C',L:'m',E:'kJ',M:'kg'};
+function custom(){
+ const {p,T,L,E,M}=picks,kp=PICK.p[p],l=PICK.L[L],e=PICK.E[E],m=PICK.M[M],F=T==='°F',th=F?1/1.8:1,d=F?'°F':T==='K'?'K':'°C',P=p.replace('(a)','').replace('psia','psi'),imp=L==='ft'||L==='in';
+ const watt=['kJ','J','MJ','kWh'].includes(E);
+ return {T:T==='K'?SYSTEMS.si.T:F?SYSTEMS.us.T:SYSTEMS.bar.T,p:[p,by(kp),by(1/kp)],
+  v:[`${L}³/${M}`,by(l**3/m)],rho:[`${M}/${L}³`,by(m/l**3)],nu:[`${L}²/s`,by(l*l)],mu:metric.mu,
+  ...energy(`${E}/${M}`,e/m),...heat(`${E}/(${M}·${d})`,e/m*th),alpha:[`1/${d}`,by(th)],kT:[`1/${P}`,by(1/kp)],
+  k:watt?[`W/(${L}·${d})`,by(th/l)]:[`${E}/(h·${L}·${d})`,by(3.6*e*th/l)],sigma:imp?[`lbf/${L}`,by(1/4.4482216152605/l)]:[`mN/${L}`,by(1000/l)],jt:[`${d}/${P}`,by(1/th/kp)],dT:[d,by(1/th)]};
+}
 const ROWS=[
  ['Stato',[['T','T','Temperatura'],['p','P','Pressione assoluta'],['x','x','Titolo (frazione di vapore)','–']]],
  ['Volume',[['v','v','Volume specifico'],['rho','ρ','Densità'],['z','Z','Fattore di compressibilità','–']]],
@@ -21,7 +38,10 @@ const ROWS=[
  ['Derivate',[['alpha','β','Coefficiente di espansione termica'],['kT','κT','Compressibilità isoterma'],['jt','μJT','Coefficiente di Joule-Thomson']]],
  ['Trasporto e altre',[['mu','μ','Viscosità dinamica'],['nu','ν','Viscosità cinematica'],['k','λ','Conduttività termica'],['pr','Pr','Numero di Prandtl','–'],['sigma','σ','Tensione superficiale'],['eps','ε','Costante dielettrica','–']]]
 ];
-const U=()=>SYSTEMS[system.value];
+const unitKey=()=>system.value==='custom'?Object.values(picks).join('|'):system.value;
+let current=null,currentKey='';
+const U=()=>{const k=unitKey();if(k!==currentKey){currentKey=k;current=system.value==='custom'?custom():SYSTEMS[k];}return current;};
+let known='p'; // in saturazione: la grandezza scritta per ultima; l'altra è calcolata
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=5){
  if(n===undefined||!Number.isFinite(n))return '—';
@@ -36,28 +56,30 @@ const show=(k,n,d)=>`${short(U()[k][1](n),d)} ${U()[k][0]}`;
 const bound=(k,n,up)=>{const x=U()[k][1](n),m=10**(5-Math.floor(Math.log10(Math.max(Math.abs(x),1e-9)))),r=(up?Math.floor(x*m+1e-6):Math.ceil(x*m-1e-6))/m||0;return `${short(r,7)} ${U()[k][0]}`;};
 
 const store={}; // valore interno esatto e testo mostrato, per non perdere cifre cambiando unità
-const field=(k,sym,name,hint)=>`<label class="field"><span class="field-name"><b class="sym">${sym}</b><span class="name">${name}${U()[k]?' · '+U()[k][0]:''}</span></span><small class="hint">${hint}</small><input id="in-${k}" inputmode="${k==='T'?'text':'decimal'}" autocapitalize="off" aria-describedby="msg-${k}"><small class="msg" id="msg-${k}" hidden></small></label>`;
+const field=(k,sym,name,hint)=>`<label class="field"><span class="field-name"><b class="sym">${sym}</b><span class="name">${name}${U()[k]?' · '+U()[k][0]:''}</span><i class="auto">calcolata</i></span><small class="hint">${hint}</small><input id="in-${k}" inputmode="${k==='T'?'text':'decimal'}" autocapitalize="off" aria-describedby="msg-${k}"><small class="msg" id="msg-${k}" hidden></small></label>`;
 const saturated=()=>['liquid','vapor','mix'].includes(state.value);
-function needs(){return saturated()?[known.value,...(state.value==='mix'?['x']:[])]:['T','p'];}
+function needs(){return saturated()?['p','T',...(state.value==='mix'?['x']:[])]:['T','p'];}
 function limits(k){
  if(k==='x')return [0,1];
  if(saturated())return k==='T'?[S.TMIN,S.TC]:[S.PMIN,S.PC];
  return k==='T'?[S.TMIN,state.value==='sub'?S.TC:S.TMAX]:[0,100];
 }
 function build(){
- $('known-label').hidden=!saturated();
- $('fields').innerHTML=needs().map(k=>{
+ $('picks').hidden=system.value!=='custom';
+ if(!saturated())for(const k in store)if(store[k].derived)delete store[k];
+ $('fields').innerHTML=(saturated()?'<p class="muted">Scrivi la pressione oppure la temperatura: l’altra si calcola da sola.</p>':'')+needs().map(k=>{
   const [a,b]=limits(k);
   return k==='x'?field('x','x','Titolo','Massa di vapore sulla massa totale: da 0 (liquido) a 1 (vapore). Esempio: 0,85.')
   :field(k,k==='T'?'T':'P',k==='T'?'Temperatura':'Pressione',k==='T'?`Da ${bound('T',a)} a ${bound('T',b,true)}.`:`Pressione assoluta, non relativa. ${a?`Da ${bound('p',a)} a ${bound('p',b,true)}.`:`Fino a ${bound('p',b,true)}.`}`);
  }).join('');
  for(const k of needs())if(store[k])write(k);
+ if(saturated()&&!store[known]){const other=known==='p'?'T':'p';if(store[other])known=other;}
 }
 function write(k){
  const s=store[k],el=$('in-'+k);
  if(s.si===undefined){el.value=s.text;return;}
- el.value=s.system===system.value||k==='x'?s.text:short(U()[k][1](s.si),8).replace('−','-');
- s.text=el.value;s.system=system.value;
+ el.value=s.system===unitKey()||k==='x'?s.text:short(U()[k][1](s.si),8).replace('−','-');
+ s.text=el.value;s.system=unitKey();
 }
 function parse(k,text){
  const s=text.trim().replace('−','-').replace(',','.');
@@ -66,11 +88,13 @@ function parse(k,text){
 }
 function message(k,text){const el=$('in-'+k),m=$('msg-'+k);el.setAttribute('aria-invalid','true');m.textContent=text;m.hidden=false;}
 function read(ask){
- const q={};let ok=true;
+ const q={},sat=saturated(),other=known==='p'?'T':'p';let ok=true;
+ if(sat){$('in-'+other).removeAttribute('aria-invalid');$('msg-'+other).hidden=true;}
  for(const k of needs()){
+  if(sat&&k===other)continue;
   $('in-'+k).removeAttribute('aria-invalid');$('msg-'+k).hidden=true;
   const s=store[k],text=$('in-'+k).value.trim();
-  if(!text){ok=false;if(ask)message(k,'Inserisci un valore.');continue;}
+  if(!text){ok=false;if(ask)message(k,sat&&k!=='x'?'Inserisci la pressione oppure la temperatura.':'Inserisci un valore.');continue;}
   let n=s?.si;
   if(n===undefined){message(k,`“${text}” non è un numero valido. Usa la virgola per i decimali, senza separatore delle migliaia.`);ok=false;continue;}
   const [a,b]=limits(k),tol=k==='x'?0:1e-6*b;
@@ -83,6 +107,12 @@ function read(ask){
    ok=false;continue;
   }
   q[k]=Math.min(b,Math.max(a,n));
+ }
+ if(sat){ // compila l'altra grandezza con il valore di saturazione
+  const box=$('in-'+other);
+  if(q[known]===undefined){delete store[other];box.value='';}
+  else{store[other]={si:known==='p'?Math.min(S.TC,S.tsat(q.p)):Math.min(S.PC,S.psat(q.T)),derived:true};write(other);}
+  for(const k of ['p','T'])$('in-'+k).closest('label').classList.toggle('derived',k===other&&!!store[other]);
  }
  if(!ok||saturated())return ok?q:null;
  if(q.T>S.T25&&q.p>50){message('p',`Sopra ${show('T',S.T25)} la formulazione arriva a ${show('p',50)}.`);return null;}
@@ -170,7 +200,7 @@ function run(ask=false){
  if(saturated()){
   const r=S.saturation(q),kind=state.value;
   main=kind==='mix'?r.m:kind==='liquid'?r.f:r.g;
-  const at=known.value==='p'?`Temperatura di saturazione ${show('T',r.T)}.`:`Pressione di saturazione ${show('p',r.p)}.`;
+  const at=known==='p'?`Temperatura di saturazione ${show('T',r.T)}.`:`Pressione di saturazione ${show('p',r.p)}.`;
   if(kind==='mix')render([{name:'Miscela',o:r.m},{name:'Liquido',o:r.f},{name:'Vapore',o:r.g}],`Bifasico, titolo ${short(q.x)}`,at);
   else render([{name:kind==='liquid'?'Liquido saturo':'Vapore saturo',o:main}],kind==='liquid'?'Liquido saturo':'Vapore saturo secco',at);
  }else{
@@ -180,8 +210,16 @@ function run(ask=false){
  if(ask&&matchMedia('(max-width:700px)').matches)$('output-title').scrollIntoView({behavior:'smooth'});
 }
 form.addEventListener('submit',e=>{e.preventDefault();run(true);});
-form.addEventListener('input',e=>{const k=e.target.id?.replace('in-','');if(e.target.matches('input')){store[k]={text:e.target.value,si:parse(k,e.target.value),system:system.value};run();}});
-for(const el of [state,known,system])el.addEventListener('change',()=>{build();run();});
+form.addEventListener('input',e=>{const k=e.target.id?.replace('in-','');if(e.target.matches('input')){store[k]={text:e.target.value,si:parse(k,e.target.value),system:unitKey()};if(saturated()&&k!=='x')known=k;run();}});
+const save=()=>{try{localStorage.setItem('aiuto-steam-units',JSON.stringify({system:system.value,picks}));}catch{}};
+const NAMES={p:'Pressione',T:'Temperatura',L:'Lunghezza',E:'Energia',M:'Massa'};
+try{const o=JSON.parse(localStorage.getItem('aiuto-steam-units'));if(o){if([...system.options].some(x=>x.value===o.system))system.value=o.system;for(const k in picks)if(Object.hasOwn(PICK[k],o.picks?.[k]))picks[k]=o.picks[k];}}catch{}
+$('picks').innerHTML='<legend>Unità scelte</legend><div class="pick-grid">'+Object.keys(PICK).map(k=>`<label>${NAMES[k]}<select data-pick="${k}">${Object.keys(PICK[k]).map(u=>`<option${u===picks[k]?' selected':''}>${u}</option>`).join('')}</select></label>`).join('')+'</div>';
+form.addEventListener('change',e=>{
+ const k=e.target.dataset.pick;if(k)picks[k]=e.target.value;
+ if(k||e.target===system)save();
+ if(k||e.target===system||e.target===state){build();run();}
+});
 copy.addEventListener('click',async()=>{const t=copy.textContent;try{await navigator.clipboard.writeText(table);copy.textContent='Copiato: incolla in Excel';}catch{copy.textContent='Copia non riuscita';}setTimeout(()=>copy.textContent='Copia tabella',2000);});
 build();run();
 })();
