@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.3.2
+# Aiuto Ingegnere v0.3.3
 
 Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -54,7 +54,7 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 ## Modulo 02 · Steam Calc
 
-Formulazione IAPWS-IF97, base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Pressioni assolute o relative (gauge), con pressione atmosferica modificabile (standard 1,01325 bar).
+Formulazione IAPWS-IF97, base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Ogni unità di pressione si sceglie assoluta o relativa (bara, barg, psia, psig…); il calcolo converte sempre in assoluta, con pressione atmosferica modificabile (standard 1,01325 bar).
 
 Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, energia interna, Helmholtz, Gibbs, cp, cv, cp/cv, espansione termica, compressibilità isoterma, Joule-Thomson, viscosità dinamica e cinematica, conduttività, Prandtl, tensione superficiale, costante dielettrica. Sistemi di unità: metrico, SI, tecnico, US e misto, con pressione, temperatura, lunghezza, energia e massa a scelta. Negli stati saturi si scrive T oppure P e l’altra si calcola.
 
