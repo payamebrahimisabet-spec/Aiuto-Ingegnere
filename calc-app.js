@@ -39,14 +39,14 @@ function read(ids){
   if(!el.value.trim()){if(!F[id].opt)ok=false;continue;}
   const v=raw(id);let e='';
   if(!Number.isFinite(parse(el.value)))e='Non è un numero valido. Esempio: 1234,5.';
-  else if(F[id].cat==='temperature'?v<=0:F[id].zero?v<0:!(v>0))e=F[id].cat==='temperature'?'Sotto lo zero assoluto.':F[id].cat==='pressure'?'La pressione assoluta deve essere maggiore di zero.':F[id].zero?'Non può essere negativo.':'Deve essere maggiore di zero.';
+  else if(F[id].any?false:F[id].cat==='temperature'?v<=0:F[id].zero?v<0:!(v>0))e=F[id].cat==='temperature'?'Sotto lo zero assoluto.':F[id].cat==='pressure'?'La pressione assoluta deve essere maggiore di zero.':F[id].zero?'Non può essere negativo.':'Deve essere maggiore di zero.';
   if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;ok=false;}else q[id]=v;
  }
  return ok?q:null;
 }
 const setHidden=(id,h)=>{$(id+'-box').hidden=h;};
 const EMPTY='<p class="muted">Inserisci i valori: il risultato compare subito.</p>';
-const card=(value,unit,sub='')=>`<div class="state-card"><div class="big"><strong>${value}</strong> <span>${esc(unit)}</span></div>${sub?`<span>${sub}</span>`:''}</div><button type="button" class="copy" data-copy="${esc(value+' '+unit)}">Copia risultato</button>`;
+const card=(value,unit,sub='')=>`<div class="state-card"><div class="big"><strong>${value}</strong> <span>${esc(unit)}</span></div>${sub?`<span>${sub}</span>`:''}</div><button type="button" class="copy" data-copy="${esc((value+' '+unit).trim())}">Copia risultato</button>`;
 const table=rows=>`<table class="units plain"><tbody>${rows.map(([k,v,u])=>`<tr><th scope="row">${k}</th><td>${v}${u?` <small>${esc(u)}</small>`:''}</td></tr>`).join('')}</tbody></table>`;
 const alert=list=>list.length?`<div class="alert alert-standard"><strong>⚠ Attenzione</strong><ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
 const panels=(title,form,out)=>`<div class="layout"><section class="panel"><h2>${title}</h2><form autocomplete="off">${form}</form></section><section class="panel"><h2>Risultato</h2><div id="${out}" aria-live="polite"></div></section></div>`;
@@ -160,7 +160,101 @@ function moody(r){
  ${r?`<line x1="${X(r.Re)}" x2="${X(r.Re)}" y1="${Y(r.f)}" y2="${H-B}" class="md-drop"/><line x1="${L}" x2="${X(r.Re)}" y1="${Y(r.f)}" y2="${Y(r.f)}" class="md-drop"/><circle cx="${X(r.Re)}" cy="${Y(r.f)}" r="9" class="ts-point"/>`:''}</svg><p class="muted">${r?`Punto rosa: Re ${fmt(r.Re,4)}, f ${fmt(r.f,4)}. ${r.regime==='laminar'?'Sta sulla retta laminare 64/Re.':`Curva blu: il tuo tubo, ε/D ${fmt(r.rel,3)}.`} `:'Inserisci i dati per vedere il punto operativo. '}Fascia colorata: transizione, Re 2300–4000.</p>`;
 }
 
-const RUN={r:runR,gas:runGas,visc:runVisc,re:runRe};
+/* 5.5 Composizione */
+const pretty=f=>f.replace(/(?<=[A-Za-z)\]}])\d+/g,m=>[...m].map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('')).replace(/\*/g,'·');
+$('s-mix').innerHTML=panels('Composizione: molare ⇄ massa',
+ select('x-basis','Quantità inserite come',[['pmol','% molare'],['pmass','% in massa'],['fmol','Portata molare (kmol/h)'],['fmass','Portata massica (kg/h)']],'pmol')
+ +'<p class="muted">Scrivi la formula (CO2, CO(NH2)2) o il nome comune: la massa molare si calcola da sola. Per altri componenti scrivi il nome e inserisci M.</p><div id="x-rows"></div><button type="button" id="x-add" class="soft wide">+ Aggiungi componente</button>'
+ +`<div id="x-tot-box" class="field qty"><label for="x-tot"><span class="field-name"><span class="name">Portata totale <i>facoltativa</i></span></span></label><div class="qty-row"><input id="x-tot" inputmode="decimal"><select id="x-tot-u" data-mem aria-label="Unità della portata totale">${options(['kg/h','kmol/h'],mem['x-tot-u']||'kg/h')}</select></div><small class="msg" id="x-tot-msg" hidden>Deve essere un numero maggiore di zero.</small></div>`,'x-out');
+let rowId=0;
+function addRow(focus){
+ const i=++rowId,d=document.createElement('div');d.className='mix-row';
+ d.innerHTML=`<label for="xn${i}" class="mix-name">Formula o nome<input id="xn${i}" data-k="name" autocapitalize="off" autocorrect="off" spellcheck="false"></label><button type="button" class="soft mix-del" aria-label="Elimina componente">×</button><label for="xm${i}">M · kg/kmol<input id="xm${i}" data-k="M" inputmode="decimal"></label><label for="xq${i}"><span class="mix-unit"></span><input id="xq${i}" data-k="x" inputmode="decimal"></label><small class="mix-note" aria-live="polite"></small>`;
+ $('x-rows').append(d);if(focus)d.querySelector('input').focus();
+}
+for(let i=0;i<3;i++)addRow();
+$('x-add').addEventListener('click',()=>{addRow(true);runMix();});
+$('x-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('.mix-row').remove();if(!$('x-rows').children.length)addRow();runMix();});
+// La massa molare segue il nome; se la scrivi tu, vale la tua finché non cambi il nome o la cancelli.
+$('x-rows').addEventListener('input',e=>{
+ const r=e.target.closest('.mix-row'),k=e.target.dataset.k,M=r.querySelector('[data-k=M]');
+ if(k==='M')r.dataset.manual=M.value.trim()?'1':'';
+ if(k==='name'||(k==='M'&&!M.value.trim()&&e.inputType!=='deleteContentBackward')){
+  const c=K.identify(r.querySelector('[data-k=name]').value);
+  if(c){M.value=String(Number(c.M.toFixed(4))).replace('.',',');r.dataset.manual='';}
+  else if(r.dataset.manual!=='1')M.value='';
+ }
+},true);
+function runMix(){
+ const basis=$('x-basis').value,pct=basis[0]==='p',mol=/mol$/.test(basis),rows=[],warn=[];let bad=false,open=[];
+ $('x-tot-box').hidden=!pct;
+ for(const r of $('x-rows').children){
+  const g=k=>r.querySelector(`[data-k=${k}]`),name=g('name').value.trim(),Mt=g('M').value.trim(),xt=g('x').value.trim(),note=r.querySelector('.mix-note');
+  r.querySelector('.mix-unit').textContent=pct?(mol?'% molare':'% in massa'):mol?'kmol/h':'kg/h';
+  note.textContent='';note.classList.remove('bad');for(const k of ['M','x'])g(k).removeAttribute('aria-invalid');
+  if(!name&&!Mt&&!xt)continue;
+  const c=K.identify(name),Mv=parse(Mt),xv=parse(xt),fail=(k,t)=>{g(k).setAttribute('aria-invalid','true');note.textContent=t;note.classList.add('bad');bad=true;};
+  if(c&&c.changed)note.textContent=`Letto come ${pretty(c.formula)}.`;
+  else if(c&&c.twin)note.textContent=`Letto come elemento ${c.formula}. Per ${pretty(c.twin)} scrivi ${c.twin}.`;
+  else if(c&&c.formula&&c.formula!==name)note.textContent=pretty(c.formula);
+  if(!Mt){if(name&&!c){note.textContent='Formula o nome non riconosciuto: inserisci M.';note.classList.add('bad');}bad=true;continue;}
+  if(!(Mv>0)){fail('M','M deve essere un numero maggiore di zero.');continue;}
+  const row={name:c?.formula?pretty(c.formula):name||'Componente',M:Mv,x:xv};
+  if(!xt){open.push(row);rows.push(row);continue;}
+  if(!(xv>=0)){fail('x','La quantità deve essere un numero, zero o più.');continue;}
+  rows.push(row);
+ }
+ const out=$('x-out'),tt=$('x-tot').value.trim(),tot=parse(tt),totBad=pct&&tt&&!(tot>0);$('x-tot-msg').hidden=!totBad;
+ let sum=rows.reduce((s,r)=>s+(open.includes(r)?0:r.x),0);
+ // Con le percentuali, un solo valore vuoto diventa il resto a 100.
+ if(pct&&open.length===1&&rows.length>1&&sum>0&&sum<100&&!bad){open[0].x=100-sum;warn.push(`${esc(open[0].name)}: quantità vuota, uso il resto a 100, cioè ${fmt(open[0].x)}%.`);open=[];sum=100;}
+ if(bad||open.length||!rows.length||!(sum>0)){out.innerHTML='<p class="muted">Per ogni componente servono massa molare e quantità. Con le percentuali puoi lasciarne una vuota: sarà il resto a 100.</p>';return;}
+ if(pct&&Math.abs(sum-100)>.005)warn.push(`La somma è ${fmt(sum)}%, non 100%: i risultati sono normalizzati a 100.`);
+ const r=K.composition(rows,mol?'mol':'mass');
+ let kg=null;if(!pct)kg=mol?sum*r.M:sum;else if(tt&&!totBad)kg=$('x-tot-u').value==='kg/h'?tot:tot*r.M;
+ const frac=f=>`${fmt(f*100,5)}${f>0&&f<.001?` <small>${fmt(f*1e6,4)} ppm</small>`:''}`;
+ out.innerHTML=(warn.length?`<div class="note-box">${warn.map(w=>`<p>${w}</p>`).join('')}</div>`:'')+card(fmt(r.M),'kg/kmol','Massa molare media della miscela')
+ +`<div class="table-scroll"><table class="units plain mix-table"><thead><tr><th scope="col">Componente</th><th scope="col">M</th><th scope="col">% molare</th><th scope="col">% massa</th></tr></thead><tbody>${rows.map((c,i)=>`<tr><th scope="row">${esc(c.name)}</th><td>${fmt(c.M,5)}</td><td>${frac(r.mol[i])}</td><td>${frac(r.mass[i])}</td></tr>`).join('')}</tbody></table></div>`
+ +(kg!==null?`<h3>Portate</h3><div class="table-scroll"><table class="units plain mix-table"><thead><tr><th scope="col">Componente</th><th scope="col">kmol/h</th><th scope="col">kg/h</th></tr></thead><tbody>${rows.map((c,i)=>`<tr><th scope="row">${esc(c.name)}</th><td>${fmt(kg/r.M*r.mol[i])}</td><td>${fmt(kg*r.mass[i])}</td></tr>`).join('')}<tr class="target"><th scope="row">Totale</th><td>${fmt(kg/r.M)}</td><td>${fmt(kg)}</td></tr></tbody></table></div>`:'');
+}
+
+/* 5.6 Interpolazione */
+const num=(id,sym,label)=>{const h=qty(id,sym,label,'','');F[id].any=true;return h.replace('inputmode="decimal"','inputmode="text"');};
+$('s-int').innerHTML=panels('Interpolazione',
+ select('i-type','Tipo',[['one','Semplice: due punti'],['two','Doppia: tabella a due ingressi']],'one')
+ +'<div id="i-one-box">'+select('i-find','Trova',[['y','y, noto x'],['x','x, noto y']],'y')+select('i-scale','Andamento tra i punti',[['lin','Lineare'],['ly','Logaritmico in y (es. tensione di vapore)'],['ll','Logaritmico in x e y']],'lin')
+ +`<div class="pair">${num('i-x1','x₁','Punto 1 · x')}${num('i-y1','y₁','Punto 1 · y')}${num('i-x2','x₂','Punto 2 · x')}${num('i-y2','y₂','Punto 2 · y')}</div>${num('i-x','x','Valore noto di x')}${num('i-y','y','Valore noto di y')}</div>`
+ +`<div id="i-two-box"><p class="muted">Riempi la tabella come nel libro: x sulle righe, y sulle colonne.</p><div class="grid2">${['','y₁','y₂','x₁','f₁₁','f₁₂','x₂','f₂₁','f₂₂'].map((s,i)=>s?`<label class="${i<3||i%3===0?'edge':''}"><b class="sym">${s}</b><input id="d${i}" inputmode="text" aria-label="${s}"></label>`:'<span></span>').join('')}</div><div class="pair">${num('i-dx','x','Valore cercato di x')}${num('i-dy','y','Valore cercato di y')}</div></div>`,'i-out');
+function runInt(){
+ const two=$('i-type').value==='two',out=$('i-out');setHidden('i-one',two);setHidden('i-two',!two);
+ if(two){
+  const v=[1,2,3,4,5,6,7,8].map(i=>{const el=$('d'+i),x=parse(el.value);el.toggleAttribute('aria-invalid',false);if(el.value.trim()&&!Number.isFinite(x))el.setAttribute('aria-invalid','true');return x;}),q=read(['i-dx','i-dy']);
+  if(!q||!v.every(Number.isFinite)){out.innerHTML='<p class="muted">Inserisci i sei valori di bordo e di tabella e il punto cercato: il risultato compare subito.</p>';return;}
+  const [y1,y2,x1,f11,f12,x2,f21,f22]=v,x=q['i-dx'],y=q['i-dy'];
+  if(x1===x2||y1===y2){out.innerHTML=alert([`${x1===x2?'x₁ e x₂':'y₁ e y₂'} sono uguali: servono due valori diversi.`]);return;}
+  const r=K.bilinear(x1,x2,y1,y2,f11,f12,f21,f22,x,y),w=[];
+  if((x-x1)*(x-x2)>0)w.push('x è fuori dai due valori dati: è un’estrapolazione, meno affidabile.');if((y-y1)*(y-y2)>0)w.push('y è fuori dai due valori dati: è un’estrapolazione, meno affidabile.');
+  out.innerHTML=alert(w)+card(fmt(r.f,7),'','Valore interpolato f(x, y)')+'<h3>Passaggi</h3>'+table([[`A x = ${fmt(x)} nella colonna y₁ = ${fmt(y1)}`,fmt(r.a,7),''],[`A x = ${fmt(x)} nella colonna y₂ = ${fmt(y2)}`,fmt(r.b,7),''],[`Tra i due, a y = ${fmt(y)}`,fmt(r.f,7),'']]);return;
+ }
+ const inv=$('i-find').value==='x',sc=$('i-scale').value,lx=sc==='ll',ly=sc!=='lin';setHidden('i-x',inv);setHidden('i-y',!inv);
+ const q=read(['i-x1','i-y1','i-x2','i-y2','i-x','i-y']);if(!q){out.innerHTML=EMPTY;return;}
+ const {'i-x1':x1,'i-y1':y1,'i-x2':x2,'i-y2':y2}=q,k=inv?q['i-y']:q['i-x'],w=[];
+ if(x1===x2)w.push('x₁ e x₂ sono uguali: servono due punti diversi.');else if(inv&&y1===y2)w.push('y₁ e y₂ sono uguali: x non è determinabile.');
+ else if((ly&&!(y1>0&&y2>0&&(!inv||k>0)))||(lx&&!(x1>0&&x2>0&&(inv||k>0))))w.push('Con l’andamento logaritmico i valori devono essere maggiori di zero.');
+ if(w.length){out.innerHTML=alert(w);return;}
+ const r=inv?K.interpolate(y1,x1,y2,x2,k,ly,lx):K.interpolate(x1,y1,x2,y2,k,lx,ly),px=inv?r:k,py=inv?k:r;
+ if((px-x1)*(px-x2)>0)w.push('Il valore è fuori dai due punti: è un’estrapolazione, meno affidabile.');
+ // Grafico: due punti noti e punto trovato.
+ const W=620,H=300,L=96,B=46,span=(a,b,c)=>{const lo=Math.min(a,b,c),hi=Math.max(a,b,c),d=(hi-lo)*.12||Math.abs(hi)*.1||1;return [lo-d,hi+d];};
+ let [ax,bx]=span(x1,x2,px),[ay,by]=span(y1,y2,py);
+ const X=v=>L+(v-ax)/(bx-ax)*(W-L-24),Y=v=>H-B-(v-ay)/(by-ay)*(H-B-20),a=Math.min(x1,x2,px),b=Math.max(x1,x2,px);
+ const path=Array.from({length:61},(_,i)=>{const v=a+(b-a)*i/60;return `${i?'L':'M'}${X(v).toFixed(1)} ${Y(K.interpolate(x1,y1,x2,y2,v,lx,ly)).toFixed(1)}`;}).join('');
+ const lab=(vals,f)=>vals.map((v,i)=>[v,i]).filter(([v],i)=>!vals.slice(0,i).some(u=>Math.abs(f(u)-f(v))<(f===X?95:22)));
+ out.innerHTML=alert(w)+card(fmt(r,7),'',inv?`x per y = ${fmt(k,8)}`:`y per x = ${fmt(k,8)}`)
+ +`<figure class="int-fig"><svg class="vessel-sketch int-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="I due punti noti e il punto trovato: x ${fmt(px)}, y ${fmt(py)}"><path d="M${L} 14V${H-B}H${W-14}" class="int-axis"/>${lab([px,x1,x2],X).map(([v])=>`<text x="${X(v)}" y="${H-B+24}" class="sk-center">${fmt(v,5)}</text>`).join('')}${lab([py,y1,y2],Y).map(([v])=>`<text x="${L-8}" y="${Y(v)+6}" class="sk-end">${fmt(v,5)}</text>`).join('')}<path d="${path}" class="md-own"/><path d="M${L} ${Y(py)}H${X(px)}V${H-B}" fill="none" class="md-drop"/>${[[x1,y1],[x2,y2]].map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" class="ts-dot"/>`).join('')}<circle cx="${X(px)}" cy="${Y(py)}" r="9" class="ts-point"/></svg></figure><p class="muted">Punti scuri: valori noti. Punto rosa: risultato.</p>`;
+}
+
+const RUN={mix:runMix,int:runInt,r:runR,gas:runGas,visc:runVisc,re:runRe};
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input')){delete si[e.target.id];RUN[s.id.slice(2)]();}});
 const units={};for(const s of document.querySelectorAll('[data-unit]'))units[s.dataset.unit]=s.value;
@@ -175,7 +269,7 @@ document.addEventListener('change',e=>{
  mem[el.id]=el.value;save();RUN[s.id.slice(2)]();
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiato';}catch{b.textContent='Non riuscito';}setTimeout(()=>b.textContent='Copia risultato',1500);});
-// Una sezione alla volta, con indirizzo proprio (#r, #gas, #visc, #re).
+// Una sezione alla volta, con indirizzo proprio (#r, #gas, #visc, #re, #mix, #int).
 function go(){
  const h=location.hash.slice(1),k=RUN[h]?h:'r';
  for(const x in RUN){$('s-'+x).hidden=x!==k;}

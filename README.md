@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.6.2
+# Aiuto Ingegnere v0.7
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -79,6 +79,8 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 - **5.2 Portata di gas** volumetrica ⇄ massica: volume effettivo, normale, standard o standard US; densità nota, massa molare con Z = 1 o Z noto, Peng-Robinson, oppure uno dei 18 gas in elenco.
 - **5.3 Viscosità** cinematica ⇄ dinamica.
 - **5.4 Reynolds**, regime di moto, fattore di attrito (Colebrook-White), perdita di carico distribuita e punto operativo sul diagramma di Moody.
+- **5.5 Composizione** molare ⇄ in massa, con massa molare calcolata dalla formula (pesi atomici IUPAC) o dal nome comune, massa molare media e portate per componente.
+- **5.6 Interpolazione** semplice (lineare o logaritmica, anche inversa) e doppia.
 
 `calc.js` è il motore, `calc-app.js` l'interfaccia, `calc.test.cjs` i test.
 

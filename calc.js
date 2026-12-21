@@ -60,6 +60,55 @@ function pipe({rho,mu,D,v,eps=0}){
  return {Re,rel,f,regime:regime(Re),zone:regime(Re)==='turbulent'?zone(Re,rel):null,gradient:f*rho*v*v/2/D,area:Math.PI*D*D/4,v};
 }
 const ROUGH=[['Acciaio commerciale nuovo',.045],['Acciaio inox',.015],['Acciaio zincato',.15],['Acciaio arrugginito',.5],['Ghisa',.26],['Plastica (PVC, PE), vetro, rame',.0015],['Vetroresina (GRP)',.005],['Calcestruzzo liscio',.3],['Tubo liscio ideale',0]];
-const api={R,MOL,TEMP,LBMOL,GASES,REF,ROUGH,LAMINAR,TURBULENT,gasConstant,pengRobinson,density,colebrook,friction,regime,zone,pipe};
+// Pesi atomici standard IUPAC (valori abbreviati), g/mol.
+const ATOMS={H:1.008,He:4.002602,Li:6.94,Be:9.012183,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998403,Ne:20.1797,Na:22.989769,Mg:24.305,Al:26.981538,Si:28.085,P:30.973762,S:32.06,Cl:35.45,Ar:39.95,K:39.0983,Ca:40.078,Sc:44.955907,Ti:47.867,V:50.9415,Cr:51.9961,Mn:54.938043,Fe:55.845,Co:58.933194,Ni:58.6934,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.63,As:74.921595,Se:78.971,Br:79.904,Kr:83.798,Rb:85.4678,Sr:87.62,Y:88.905838,Zr:91.224,Nb:92.90637,Mo:95.95,Ru:101.07,Rh:102.90549,Pd:106.42,Ag:107.8682,Cd:112.414,In:114.818,Sn:118.71,Sb:121.76,Te:127.6,I:126.90447,Xe:131.293,Cs:132.905452,Ba:137.327,La:138.90547,Ce:140.116,Pr:140.90766,Nd:144.242,Sm:150.36,Eu:151.964,Gd:157.25,Tb:158.925354,Dy:162.5,Ho:164.930329,Er:167.259,Tm:168.934219,Yb:173.045,Lu:174.9668,Hf:178.486,Ta:180.94788,W:183.84,Re:186.207,Os:190.23,Ir:192.217,Pt:195.084,Au:196.96657,Hg:200.592,Tl:204.38,Pb:207.2,Bi:208.9804,Th:232.0377,Pa:231.03588,U:238.02891};
+const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ');
+const NAMES={'acqua':'H2O','vapore':'H2O','ammoniaca':'NH3','urea':'CO(NH2)2','biureto':'NH(CONH2)2','carbammato':'NH2COONH4','carbammato di ammonio':'NH2COONH4','carbammato d ammonio':'NH2COONH4','anidride carbonica':'CO2','biossido di carbonio':'CO2','monossido di carbonio':'CO','ossido di carbonio':'CO','azoto':'N2','ossigeno':'O2','idrogeno':'H2','argon':'Ar','elio':'He','metano':'CH4','etano':'C2H6','propano':'C3H8','butano':'C4H10','n-butano':'C4H10','isobutano':'C4H10','pentano':'C5H12','n-pentano':'C5H12','isopentano':'C5H12','esano':'C6H14','n-esano':'C6H14','etilene':'C2H4','propilene':'C3H6','acetilene':'C2H2','benzene':'C6H6','toluene':'C7H8','metanolo':'CH3OH','etanolo':'C2H5OH','formaldeide':'CH2O','glicole etilenico':'C2H6O2','mea':'C2H7NO','mdea':'C5H13NO2','idrogeno solforato':'H2S','acido solfidrico':'H2S','anidride solforosa':'SO2','biossido di zolfo':'SO2','acido solforico':'H2SO4','acido nitrico':'HNO3','acido cloridrico':'HCl','cloro':'Cl2','soda':'NaOH','soda caustica':'NaOH','idrossido di sodio':'NaOH','cloruro di sodio':'NaCl','nitrato di ammonio':'NH4NO3','nitrato d ammonio':'NH4NO3','solfato di ammonio':'(NH4)2SO4','solfato d ammonio':'(NH4)2SO4'};
+const COMMON=new Map([...new Set([...Object.values(NAMES),'NO','NO2','N2O','SO3','COS','CS2','HCN','HF','KOH','Na2CO3','CaCO3','CaO','NH4OH','NH4HCO3','H2O2','C2H5OH','SO2','O3'])].map(f=>[f.toLowerCase(),f]));
+const AIR=28.9655;
+// Massa molare da una formula: parentesi, idrati con · o *, pedici Unicode. Null se non è una formula valida.
+function formulaMass(text){
+ const s=text.trim().replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/\s+/g,'');
+ if(!s)return null;let i=0;
+ const num=()=>{const m=/^\d+/.exec(s.slice(i));if(!m)return 1;i+=m[0].length;return Number(m[0]);};
+ function part(end){
+  let sum=0,any=false;
+  while(i<s.length&&!'·*.'.includes(s[i])){
+   const c=s[i];
+   if('([{'.includes(c)){i++;const x=part(')]}'['([{'.indexOf(c)]);if(x===null)return null;const n=num();if(!n)return null;sum+=x*n;any=true;}
+   else if(')]}'.includes(c)){if(c!==end||!any)return null;i++;return sum;}
+   else{const m=/^[A-Z][a-z]?/.exec(s.slice(i));if(!m)return null;let e=m[0];if(!(e in ATOMS)&&e.length===2)return null;if(!(e in ATOMS))return null;i+=e.length;const n=num();if(!n)return null;sum+=ATOMS[e]*n;any=true;}
+  }
+  return end||!any?null:sum;
+ }
+ let total=0;
+ for(;;){const k=num();if(!k)return null;const x=part('');if(x===null)return null;total+=k*x;if(i>=s.length)return total;i++;}
+}
+// Riconosce nome o formula. Es.: "Co2" è quasi certamente CO₂, non due atomi di cobalto.
+function identify(text){
+ const t=text.trim();if(!t)return null;
+ const f=fold(t);
+ if(f==='aria'||f==='aria secca')return {formula:null,name:'Aria secca',M:AIR};
+ if(Object.hasOwn(NAMES,f))return {formula:NAMES[f],M:formulaMass(NAMES[f])};
+ const plain=t.replace(/[₀-₉]/g,c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/\s+/g,''),M=formulaMass(plain),known=COMMON.get(plain.toLowerCase());
+ if(known&&known!==plain&&!(plain in ATOMS))return {formula:known,M:formulaMass(known),changed:true};
+ if(M===null)return null;
+ return {formula:plain,M,twin:known&&known!==plain?known:undefined};
+}
+// rows: [{M, x}], basis 'mol' o 'mass'. Frazioni normalizzate e massa molare media.
+function composition(rows,basis){
+ const n=rows.map(r=>basis==='mol'?r.x:r.x/r.M),m=rows.map(r=>basis==='mol'?r.x*r.M:r.x),N=n.reduce((a,b)=>a+b,0),W=m.reduce((a,b)=>a+b,0);
+ return {mol:n.map(x=>x/N),mass:m.map(x=>x/W),M:W/N};
+}
+// Interpolazione tra due punti; lx, ly = scala logaritmica.
+function interpolate(x1,y1,x2,y2,x,lx=false,ly=false){
+ const X=lx?Math.log:v=>v,t=(X(x)-X(x1))/(X(x2)-X(x1));
+ return ly?Math.exp(Math.log(y1)+t*(Math.log(y2)-Math.log(y1))):y1+t*(y2-y1);
+}
+function bilinear(x1,x2,y1,y2,f11,f12,f21,f22,x,y){ // fij = f(xi, yj)
+ const a=interpolate(x1,f11,x2,f21,x),b=interpolate(x1,f12,x2,f22,x);
+ return {a,b,f:interpolate(y1,a,y2,b,y)};
+}
+const api={ATOMS,formulaMass,identify,composition,interpolate,bilinear,R,MOL,TEMP,LBMOL,GASES,REF,ROUGH,LAMINAR,TURBULENT,gasConstant,pengRobinson,density,colebrook,friction,regime,zone,pipe};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.aiutoCalc=api;
 })(globalThis);

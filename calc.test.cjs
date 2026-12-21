@@ -16,4 +16,13 @@ near(C.colebrook(1e5,0),.0179903,1e-4);near(C.friction(1000,.01),.064);
 assert.deepEqual([1000,2300,4000,4001].map(C.regime),['laminar','transition','transition','turbulent']);
 const w=C.pipe({rho:998.2,mu:1.002e-3,D:.1,v:1,eps:4.5e-5});near(w.Re,99620.76,1e-6);assert.equal(w.regime,'turbulent');near(w.gradient,w.f*998.2/2/.1);
 assert.equal(C.zone(1e5,4.5e-4),'mixed');assert.equal(C.zone(1e8,.01),'rough');assert.equal(C.zone(5e3,1e-6),'smooth');
+// Masse molari, riconoscimento e composizione.
+for(const [f,m] of [['H2O',18.015],['NH3',17.031],['CO(NH2)2',60.056],['NH2COONH4',78.071],['(NH4)2SO4',132.134],['CuSO4·5H2O',249.68],['CuSO4*5H2O',249.68],['CO₂',44.009],['Ca3(PO4)2',310.174],['[Co(NH3)6]Cl3',267.469]])near(C.formulaMass(f),m,2e-5);
+for(const f of ['','h2o','H2O)','(H2O','()','Xx2','H0','2','CO2·','urea'])assert.equal(C.formulaMass(f),null,f);
+assert.equal(C.identify('Co2').formula,'CO2');assert.equal(C.identify('Nh3').formula,'NH3');assert.equal(C.identify('Co').formula,'Co');assert.equal(C.identify('Co').twin,'CO');assert.equal(C.identify('CO').twin,undefined);
+assert.equal(C.identify('Anidride  carbonica').formula,'CO2');assert.equal(C.identify('carbammato d’ammonio').formula,'NH2COONH4');assert.equal(C.identify('olio'),null);near(C.identify('aria').M,28.9655);
+const mx=[{M:28,x:79},{M:32,x:21}],p1=C.composition(mx,'mol');near(p1.M,28.84);near(p1.mass[1],.21*32/28.84);
+const p2=C.composition(mx.map((r,i)=>({M:r.M,x:p1.mass[i]})),'mass');near(p2.mol[0],.79);near(p2.M,28.84);
+near(C.interpolate(10,100,20,200,13),130);near(C.interpolate(0,1,2,100,1,false,true),10);near(C.interpolate(1,1,100,1e4,10,true,true),100);near(C.interpolate(100,10,200,20,130),13);
+near(C.bilinear(0,10,0,10,0,10,20,30,5,5).f,15);near(C.bilinear(1,2,1,2,1,2,2,4,1.5,1.5).f,2.25);
 console.log('Test calcoli superati.');
