@@ -34,7 +34,7 @@ function flow(id){const t=$(id).value.trim(),v=parse(t),bad=t&&!(v>0);$(id+'-msg
 
 /* 6.1 Gas */
 $('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autocomplete="off"><div class="mix-top">${select('g-basis','Composizione in',[['mol','% molare (= % volume)'],['mass','% in massa']],'mol')}${select('g-unit','Unità del potere calorifico',['MJ/kg','kcal/kg','Btu/lb',...VOL.map(v=>v[0]),'MJ/kmol'],'MJ/Nm³')}${select('g-t','Temperatura di combustione',[['25','25 °C'],['15','15 °C (contratti gas)']],'25')}${flowBox('g-q',['Nm³/h','Sm³/h','kg/h','kmol/h'],'Nm³/h')}</div>
-<p class="muted">Scrivi formula o nome: CH4, etano, i-C4, H2, CO, NH3, N2… Le colonne verdi sono i risultati.</p>
+<p class="muted">Scegli i componenti dall’elenco. Puoi anche incollare due colonne da Excel (nome o formula e %). Le colonne verdi sono i risultati.</p>
 <div class="table-scroll"><table class="mix"><thead id="g-head"></thead><tbody id="g-rows"></tbody><tfoot id="g-foot"></tfoot></table></div>
 <div class="mix-actions"><button type="button" id="g-add">+ Aggiungi riga</button><button type="button" id="g-copy" class="ghost">Copia risultati</button></div><div id="g-out" aria-live="polite"></div>
 <h3>Specifica di rete</h3><div class="mix-top">${select('g-spec','Confronta con',[['no','Nessuna'],['it','Italia · rete di trasporto'],['custom','Limiti personalizzati']],'it')}</div>
@@ -42,6 +42,10 @@ $('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autoc
 <div id="g-spec-out" aria-live="polite"></div>
 <details><summary>Componenti disponibili</summary><p class="muted">${H.FUELS.map(f=>`${f[0]} (${pretty(f[1])})`).join(', ')}. Inerti: ${H.INERT.map(f=>`${f[0].toLowerCase()} (${pretty(f[1])})`).join(', ')}, vapore d’acqua, aria.</p></details></form></section>`;
 let copyText='',G=null,Lq=null;
+// Elenco a tendina dei componenti: idrocarburi, altri combustibili, inerti.
+const HC=H.FUELS.filter(f=>/^C\d*H\d*$/.test(f[1])),OTH=H.FUELS.filter(f=>!HC.includes(f));
+const opt=([n,f])=>`<option value="${esc(n)}">${f?pretty(f)+' · ':''}${esc(n.toLowerCase()===n?n:n[0]+n.slice(1).toLowerCase())}</option>`;
+const COMP=`<option value="">Scegli…</option><optgroup label="Idrocarburi">${HC.map(opt).join('')}</optgroup><optgroup label="Altri combustibili">${OTH.map(opt).join('')}</optgroup><optgroup label="Inerti">${[...H.INERT,['Vapore d’acqua','H2O'],['Aria','']].map(opt).join('')}</optgroup>`;
 function spec(){
  const sel=$('g-spec').value,out=$('g-spec-out');$('g-lim').hidden=sel!=='custom';
  if(sel==='no'||!G){out.innerHTML=sel==='no'?'':'<p class="muted">Compila la tabella per il confronto.</p>';return;}
@@ -68,19 +72,18 @@ function spec(){
 }
 function addRow(focus){
  const r=document.createElement('tr');
- r.innerHTML='<th scope="row"><input data-k="name" aria-label="Componente" autocapitalize="off" autocorrect="off" spellcheck="false"><small class="mix-note"></small></th><td><input data-k="x" aria-label="Quantità %" inputmode="decimal"></td><td class="del"><button type="button" class="mix-del" aria-label="Elimina riga">×</button></td>';
+ r.innerHTML='<th scope="row"><div class="comp-pick"><span class="comp-show" aria-hidden="true">Scegli…</span><select data-k="name" aria-label="Componente">'+COMP+'</select></div><small class="mix-note"></small></th><td><input data-k="x" aria-label="Quantità %" inputmode="decimal"></td><td class="del"><button type="button" class="mix-del" aria-label="Elimina riga">×</button></td>';
  $('g-rows').append(r);if(focus)r.querySelector('input').focus();return r;
 }
 for(let i=0;i<4;i++)addRow();
 if(mem.lim)for(const [k,v] of Object.entries(mem.lim))v.forEach((x,j)=>{const el=document.querySelector(`[data-l=${k}${j}]`);if(el&&x!=null)el.value=String(x).replace('.',',');});
 document.getElementById('g-lim').addEventListener('input',e=>{e.stopPropagation();spec();});
-$('g-rows').querySelector('input').placeholder='es. CH4';
 $('g-add').addEventListener('click',()=>{addRow(true);runGas();});
 $('g-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('g-rows').children.length)addRow();runGas();});
 $('g-rows').addEventListener('paste',e=>{
  const t=e.clipboardData?.getData('text')||'';if(!/[\t\n]/.test(t.trim()))return;e.preventDefault();
  const only=e.target.dataset.k==='x';let r=e.target.closest('tr');
- for(const l of t.replace(/\r/g,'').split('\n').filter(l=>l.trim())){const c=l.split('\t').map(s=>s.trim());r=r||addRow();if(!only)r.querySelector('[data-k=name]').value=c[0];const x=only?c[0]:c[c.length-1];if(only||c.length>1)r.querySelector('[data-k=x]').value=x.replace('%','').trim();r=r.nextElementSibling;}
+ for(const l of t.replace(/\r/g,'').split('\n').filter(l=>l.trim())){const c=l.split('\t').map(s=>s.trim());r=r||addRow();if(!only){const f=H.find(c[0]);r.querySelector('[data-k=name]').value=f?f.name:'';}const x=only?c[0]:c[c.length-1];if(only||c.length>1)r.querySelector('[data-k=x]').value=x.replace('%','').trim();r=r.nextElementSibling;}
  runGas();
 });
 $('g-copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(copyText);b.textContent='Copiati';}catch{b.textContent='Non riuscito';}setTimeout(()=>b.textContent='Copia risultati',1500);});
@@ -88,7 +91,7 @@ function runGas(){
  const basis=$('g-basis').value,u=$('g-unit').value,t=Number($('g-t').value),rows=[],open=[],msg=[];let bad=false,wet=false;
  [...$('g-rows').children].forEach((r,i)=>{
   const g=k=>r.querySelector(`[data-k=${k}]`),name=g('name').value.trim(),xt=g('x').value.trim(),note=r.querySelector('.mix-note'),at=`Riga ${i+1}: `;
-  note.textContent='';for(const k of ['name','x'])g(k).removeAttribute('aria-invalid');for(const c of r.querySelectorAll('.res'))c.remove();
+  note.textContent='';{const fx=name&&H.find(name);r.querySelector('.comp-show').textContent=fx?(fx.formula?pretty(fx.formula):fx.name):'Scegli…';r.querySelector('.comp-pick').classList.toggle('empty',!fx);}for(const k of ['name','x'])g(k).removeAttribute('aria-invalid');for(const c of r.querySelectorAll('.res'))c.remove();
   if(!name&&!xt)return;
   const fail=(k,m)=>{g(k).setAttribute('aria-invalid','true');msg.push([at+m,true]);bad=true;};
   if(!name){bad=true;return;}
@@ -221,7 +224,7 @@ function runComb(){
 const RUN={gas:runGas,liq:runLiq,comb:runComb};
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();if(s&&s.id!=='s-comb')runComb();});
-document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;mem[e.target.id]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}RUN[s.id.slice(2)]();if(s.id!=='s-comb')runComb();});
+document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}RUN[s.id.slice(2)]();if(s.id!=='s-comb')runComb();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'gas';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 addEventListener('hashchange',go);go();runGas();runLiq();runComb();
 })();

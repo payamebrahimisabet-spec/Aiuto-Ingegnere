@@ -81,3 +81,7 @@ table.spec tr.bad td,table.spec tr.bad th{color:#b42318;font-weight:600}.lim-gri
 .hv-cards .state-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px}.hv-cards .big{white-space:nowrap}
 .units.hv{table-layout:fixed;width:100%}.units.hv th:first-child{width:40%}.units.hv th,.units.hv td{overflow-wrap:anywhere}
 @media(max-width:360px){.hv-cards .big strong{font-size:1.1rem}.hv-cards .big span{font-size:.78rem}.hv-cards .state-card{padding:9px 8px}}
+.comp-pick{position:relative;min-width:84px;min-height:44px;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 22px 0 10px;font-weight:650;text-align:left}
+.comp-pick::after{content:'';position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);opacity:.6}
+.comp-pick.empty .comp-show{color:var(--muted);font-weight:500}.comp-pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;margin:0}
+.comp-pick:focus-within{outline:2px solid var(--accent);outline-offset:1px}
