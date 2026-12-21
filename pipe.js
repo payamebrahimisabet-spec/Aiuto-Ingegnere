@@ -82,10 +82,19 @@ function tmax(g,c,P){
  for(let i=1;i<G.T.length;i++){const a=G.P[i-1][c],b=G.P[i][c];if(b==null)return last;if(P>b+1e-9)return G.T[i-1]+(a-P)/(a-b)*(G.T[i]-G.T[i-1]);last=G.T[i];}
  return last;
 }
+// EN 10220, serie 1: diametro esterno mm e DN corrispondente. Spessori preferiti della norma.
+const EN=[[10.2,6],[13.5,8],[17.2,10],[21.3,15],[26.9,20],[33.7,25],[42.4,32],[48.3,40],[60.3,50],[76.1,65],[88.9,80],[114.3,100],[139.7,125],[168.3,150],[219.1,200],[273,250],[323.9,300],[355.6,350],[406.4,400],[457,450],[508,500],[610,600],[711,700],[813,800],[914,900],[1016,1000],[1219,1200],[1422,1400],[1626,1600],[1829,1800],[2032,2000]];
+const EN_T=[0.5,0.6,0.8,1,1.2,1.4,1.6,1.8,2,2.3,2.6,2.9,3.2,3.6,4,4.5,5,5.4,5.6,6.3,7.1,8,8.8,10,11,12.5,14.2,16,17.5,20,22.2,25,28,30,32,36,40,45,50,55,60,65];
+// Densità tipiche, kg/m³.
+const MATERIALS=[['cs','Acciaio al carbonio (A106, API 5L, P235GH)',7850],['crmo','Acciaio legato Cr-Mo (P11, P22)',7850],['p91','Acciaio 9Cr-1Mo-V (P91)',7770],['304','Inox 304 / 304L / 321',7930],['316','Inox 316 / 316L',7980],
+ ['dup','Duplex e super duplex (2205, 2507)',7800],['625','Lega di nichel 625',8440],['800','Lega 800 / 800H',7940],['c276','Lega C-276',8890],['400','Lega 400 (Monel)',8800],['cuni','Cupronichel 90/10',8900],['ti','Titanio Gr. 2',4510],['al','Alluminio 6061',2700]];
+// Schedule disponibili per un NPS: B36.10M e B36.19M insieme, in ordine di spessore.
+function schedules(nps){const r=PIPES.find(x=>x[0]===nps);if(!r)return [];return [...r[4].map(x=>[...x,'B36.10M']),...r[5].map(x=>[...x,'B36.19M'])].sort((a,b)=>a[1]-b[1]||(a[2]<b[2]?-1:1));}
+function dims(D,t,rho){const d=D-2*t,A=Math.PI/4*d*d/1e6;return {D,t,d,A,vol:A*1000,mass:Math.PI*(D-t)*t*rho/1e6,surf:Math.PI*D/1000};}
 function pipe(nps,std,sch,rho){
  const r=PIPES.find(x=>x[0]===nps);if(!r)return null;const l=std==='ss'?r[5]:r[4],e=l.find(x=>x[0]===sch);if(!e)return null;
  const D=r[2],t=e[1],d=D-2*t,A=Math.PI/4*d*d/1e6;
  return {nps,dn:r[1],D,Din:r[3],t,d,A,vol:A*1000,mass:Math.PI*(D-t)*t*rho/1e6,surf:Math.PI*D/1000};
 }
-const api={PIPES,CLASSES,GROUPS,ORDER,TMIN,pmax,tmax,pipe};
+const api={EN,EN_T,MATERIALS,schedules,dims,PIPES,CLASSES,GROUPS,ORDER,TMIN,pmax,tmax,pipe};
 if(typeof module!=='undefined')module.exports=api;else window.aiutoPipe=api;

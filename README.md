@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.10.1
+# Aiuto Ingegnere v0.10.2
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -134,7 +134,7 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 `geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
 
 ### Modulo 07 · Tubazioni
-- **7.1 Dimensioni del tubo:** ASME B36.10M (carbonio) e B36.19M (inox): DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
+- **7.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
 - **7.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
 
 ### Modulo 08 · Aria umida
