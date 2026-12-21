@@ -1,10 +1,10 @@
-# Aiuto Ingegnere v0.5
+# Aiuto Ingegnere v0.5.1
 
-Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. Modulo 03 (`unita.html`): conversione unità. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
-Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
+Estrai tutti i file e apri `index.html` in un browser. Nel modulo 02 le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
 
 ## Geometrie e convenzioni
 
@@ -52,7 +52,7 @@ Cilindro orizzontale: area del segmento circolare × lunghezza per il volume, ar
 
 Per i fondi bombati, il disegno e il motore condividono il profilo parametrico in `heads.js`. I volumi e le superfici sono integrati sulle sezioni circolari e sulle generatrici. Per il vessel verticale il pelo libero è l’area del disco alla quota del liquido; per l’orizzontale è l’integrale della corda bagnata lungo l’asse. Il profilo grafico è campionato, mentre i calcoli integrano il profilo analitico.
 
-## Modulo 02 · Steam Calc
+## Modulo 03 · Proprietà H₂O
 
 Formulazione IAPWS-IF97, base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Ogni unità di pressione si sceglie assoluta o relativa (bara, barg, psia, psig…); il calcolo converte sempre in assoluta, con pressione atmosferica modificabile (standard 1,01325 bar).
 
@@ -63,13 +63,13 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 - Entro circa 5 K dal punto critico le proprietà derivate possono scostarsi di oltre il 10% da IAPWS-95: l'app lo segnala.
 - `steam-data.js` contiene i coefficienti, `steam.js` il motore, `steam-app.js` l'interfaccia, `steam.test.cjs` i valori di verifica pubblicati da IAPWS.
 
-## Modulo 03 · Conversione unità
+## Modulo 01 · Unità di misura
 
 44 grandezze e 486 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
 
 ## Modulo 04 · Ammoniaca
 
-Stessa interfaccia del modulo 02 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido.
+Stessa interfaccia del modulo 03 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido.
 
 La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `ammonia.test.cjs` contiene i valori di controllo pubblicati per il trasporto e le verifiche di coerenza.
 
@@ -107,4 +107,4 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 ## Struttura
 
-`geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `index.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
+`geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
