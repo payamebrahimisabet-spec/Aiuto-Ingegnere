@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v0.5.1
+# Aiuto Ingegnere v0.6
 
-Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -65,13 +65,22 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 ## Modulo 01 · Unità di misura
 
-44 grandezze e 486 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
+44 grandezze e 487 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
 
 ## Modulo 04 · Ammoniaca
 
 Stessa interfaccia del modulo 03 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido.
 
 La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `ammonia.test.cjs` contiene i valori di controllo pubblicati per il trasporto e le verifiche di coerenza.
+
+## Modulo 05 · Calcoli vari
+
+- **5.1 Costante R** nelle unità scelte, come pressione × volume o come energia.
+- **5.2 Portata di gas** volumetrica ⇄ massica: volume effettivo, normale, standard o standard US; densità nota, massa molare con Z = 1 o Z noto, Peng-Robinson, oppure uno dei 18 gas in elenco.
+- **5.3 Viscosità** cinematica ⇄ dinamica.
+- **5.4 Reynolds**, regime di moto, fattore di attrito (Colebrook-White), perdita di carico distribuita e punto operativo sul diagramma di Moody.
+
+`calc.js` è il motore, `calc-app.js` l'interfaccia, `calc.test.cjs` i test.
 
 ## Novità v0.2.4
 
@@ -99,7 +108,7 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` e `node ammonia.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` e `node calc.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

@@ -45,3 +45,12 @@ button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line)
 .units .target{background:var(--tint)}.units .target button::after{content:' · arrivo';color:var(--accent);font-weight:700}.units .source button::after{content:' · partenza';color:var(--muted);font-weight:500}
 @media(max-width:380px){.mods a{padding:11px 12px}}
 @media(max-width:700px){.mods .wrap{gap:2px;overflow-x:auto;scrollbar-width:none}.mods a{padding:11px 9px;font-size:.92rem;white-space:nowrap}}
+
+/* Modulo 05 */
+.sub{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.sub a{display:flex;gap:7px;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:650}.sub b{color:var(--accent)}.sub a[aria-current]{background:var(--accent);border-color:var(--accent);color:var(--card)}.sub a[aria-current] b{color:inherit}
+.qty-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin-top:4px}.qty-row>input:only-child{grid-column:1/-1}.qty-row input,.qty-row select{margin-top:0;min-height:44px}.qty{margin:12px 0}.qty label{margin:0}.big strong{display:inline;font-size:1.6rem;overflow-wrap:anywhere}.big span{color:var(--ink);font-weight:700;font-size:1.05rem}
+.calc h3{font-size:1rem;margin:18px 0 6px}.copy{min-height:44px;margin-bottom:10px}.units.plain tbody tr{cursor:default}.units.plain th{padding:10px 4px;font-weight:550}.units.plain td{padding:10px 4px}.units.plain small{font-weight:500;color:var(--muted)}.moody-panel{margin-top:18px}#moody{margin:0}
+.md-curve{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.75}.md-lam{fill:none;stroke:currentColor;stroke-width:2.2}.md-own{fill:none;stroke:#08678d;stroke-width:3.2}.md-band{fill:#e0a030;opacity:.22}.md-drop{stroke:#d3246b;stroke-width:1.3;stroke-dasharray:4 4}.vessel-sketch .md-label{font-size:14px;fill:var(--muted)}.alert a{color:inherit}
+@media(prefers-color-scheme:dark){.md-own{stroke:#7cc7ea}.md-drop{stroke:#ff86b5}}
+@media(max-width:700px){.sub{display:grid;grid-template-columns:1fr 1fr}.sub a{padding:8px 10px}.vessel-sketch.moody text{font-size:19px}.vessel-sketch .md-label{font-size:16px!important}.mods .wrap{gap:0}.mods a{padding:11px 6px;font-size:.85rem;letter-spacing:-.01em}}
+@media(min-width:701px){.vessel-sketch.moody text{font-size:12px}.vessel-sketch .md-label{font-size:11px}}
