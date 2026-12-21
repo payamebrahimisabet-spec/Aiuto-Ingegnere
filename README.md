@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.2.3
+# Aiuto Ingegnere v0.2.4
 
 Modulo 01: volumi e superfici di tank e vessel. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -16,7 +16,7 @@ Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in
 
 ## Sketch interattivo
 
-La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Per i vessel orizzontali senza boot è presente anche la sezione trasversale del mantello. Assi e giunzioni sono tratteggiati; A e B indicano le profondità assiali complessive dei fondi. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote geometriche non valide lo sketch non è mostrato.
+La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Per i vessel orizzontali senza boot è presente anche la sezione trasversale del mantello. Assi e giunzioni sono tratteggiati; A, B e F indicano le profondità complessive dei fondi, cA, cB e cF i bordi dritti, X la distanza dell'asse del boot dall'inizio del mantello. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote mancanti o impossibili compare lo schema delle sigle.
 
 ## Fondi bombati: modelli geometrici
 
@@ -30,7 +30,7 @@ La sezione ortografica si aggiorna durante l'inserimento delle quote, senza prem
 
 Di è il diametro interno; De = Di + 2s, con s spessore del fondo. I raggi Rc e r sono raggi interni. Per i profili a due archi la profondità risulta dalla tangenza geometrica, non da una seconda formula empirica. Lo spessore zero equivale a usare Di come riferimento nominale per De, non rappresenta una lamiera reale.
 
-Il collarino cilindrico si imposta per ciascun fondo, con valore iniziale 0. Se lo inserisci separatamente, escludilo dalla lunghezza del mantello; se è già incluso nella quota del tratto cilindrico, lascialo a 0. Non sono applicati minimi costruttivi, tolleranze, verifiche di codice o verifiche meccaniche. Per una geometria as-built usa il disegno del costruttore; non usare il modello come tabella di taratura.
+Il collarino cilindrico (bordo dritto) si imposta per ciascun fondo; vuoto equivale a 0. Se lo inserisci separatamente, escludilo dalla lunghezza del mantello; se è già incluso nella quota del tratto cilindrico, lascialo a 0. Non sono applicati minimi costruttivi, tolleranze, verifiche di codice o verifiche meccaniche. Per una geometria as-built usa il disegno del costruttore; non usare il modello come tabella di taratura.
 
 Riferimenti geometrici: [S.I.F.E.A. (ASME 2:1 e DIN 28013)](https://www.sifea.it/products/0001.html), [KÖNIG + CO. (profondità 2:1)](https://www.koenig-co.de/en/products/tank-heads/elliptical-head.html), [De Plaatijzerindustrie (base dei raggi DIN)](https://plaatijzerindustrie.com/korfboogbodem/), [AFNOR (NF E 81-103)](https://norminfo.afnor.org/consultation/117149), [Tecnofondi (Tipo F)](https://tecnofondi.it/prodotti/fondi-tipo-f/).
 
@@ -52,6 +52,19 @@ Cilindro orizzontale: area del segmento circolare × lunghezza per il volume, ar
 
 Per i fondi bombati, il disegno e il motore condividono il profilo parametrico in `heads.js`. I volumi e le superfici sono integrati sulle sezioni circolari e sulle generatrici. Per il vessel verticale il pelo libero è l’area del disco alla quota del liquido; per l’orizzontale è l’integrale della corda bagnata lungo l’asse. Il profilo grafico è campionato, mentre i calcoli integrano il profilo analitico.
 
+## Novità v0.2.4
+
+- Ogni campo mostra la sua sigla, la stessa riportata sullo sketch; il campo attivo evidenzia la quota.
+- Nessun valore iniziale inventato: finché mancano le quote compare uno schema non in scala con le sigle. Resta preselezionato solo il fondo ellittico 2:1 ASME. I campi facoltativi vuoti valgono come indicato accanto al campo.
+- Controlli in `rules.js`: quote impossibili (bloccano il calcolo) e valori fuori standard (avviso in rosso, il calcolo resta disponibile).
+
+| Avviso | Limite |
+| --- | --- |
+| L/D dei vessel cilindrici | 2,5–5, pratica usuale per separatori e accumulatori; L tra le linee di tangenza |
+| Diametro del boot | ASME VIII-1 UG-36(b)(1): Ø D ≤ 1520 mm → D/2, max 508 mm; oltre → D/3, max 1000 mm |
+| Semiangolo dei fondi conici | massimo 30° senza raccordo toroidale o verifica speciale |
+| Bordo dritto DIN 28013 | almeno 3 volte lo spessore, se entrambi inseriti |
+
 ## Novità v0.2.3
 
 - Nuove unità: piedi (ft) e pollici (in), con risultati in ft³ e ft².
@@ -65,7 +78,7 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs` e `node boot.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` e `node rules.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

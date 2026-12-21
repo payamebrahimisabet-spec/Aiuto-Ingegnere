@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict');
+const rules=require('./rules.js');
+const g=(o={})=>({kind:'horizontal',diameter:2,length:6,a:{type:'asme'},b:{type:'asme'},...o});
+const has=(x,level,field)=>assert.ok(rules(x).some(r=>r.level===level&&r.field===field),JSON.stringify(rules(x)));
+const boot=(diameter,o={})=>({diameter,length:.6,head:{type:'asme'},...o});
+assert.deepEqual(rules(g()),[]);assert.deepEqual(rules({kind:'horizontal'}),[]);
+assert.deepEqual(rules(g({length:5})),[]);assert.deepEqual(rules(g({length:10})),[]);
+has(g({length:3}),'standard','l');has(g({length:11}),'standard','l');
+assert.deepEqual(rules(g({length:4.9,a:{type:'asme',flange:.05},b:{type:'asme',flange:.05}})),[]);
+assert.deepEqual(rules({kind:'tank',diameter:2,length:1}),[]);
+// UG-36: D <= 1520 mm -> D/2 max 508; oltre -> D/3 max 1000.
+for(const [D,x] of [[.8,.4],[1.5,.508],[2.1,.7],[6,1]])assert.ok(Math.abs(rules.openingLimit(D)-x)<1e-12);
+assert.deepEqual(rules(g({boot:boot(.5)})),[]);
+has(g({boot:boot(.7)}),'standard','boot-diam');has(g({boot:boot(2)}),'error','boot-diam');
+has(g({boot:boot(.5,{position:.1})}),'error','boot-pos');has(g({boot:boot(.5,{position:5.9})}),'error','boot-pos');
+assert.deepEqual(rules(g({boot:boot(.5,{position:.25})})),[]);
+has(g({a:{type:'cone',depth:.5,tipDiameter:0}}),'standard','a-d');has(g({a:{type:'cone',depth:2,tipDiameter:2}}),'error','a-tip');
+assert.deepEqual(rules(g({a:{type:'cone',depth:2,tipDiameter:0}})),[]);
+has(g({b:{type:'din',flange:.02,thickness:.01}}),'standard','b-flange');assert.deepEqual(rules(g({b:{type:'din',flange:.03,thickness:.01}})),[]);
+has(g({diameter:0}),'error','diam');
+console.log('Test controlli superati.');
