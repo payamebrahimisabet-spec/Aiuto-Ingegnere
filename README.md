@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v0.3.4
+# Aiuto Ingegnere v0.4
 
-Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): volumi e superfici di tank e vessel. Modulo 02 (`vapore.html`): Steam Calc, proprietà di acqua e vapore. Modulo 03 (`unita.html`): conversione unità. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -63,6 +63,10 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 - Entro circa 5 K dal punto critico le proprietà derivate possono scostarsi di oltre il 10% da IAPWS-95: l'app lo segnala.
 - `steam-data.js` contiene i coefficienti, `steam.js` il motore, `steam-app.js` l'interfaccia, `steam.test.cjs` i valori di verifica pubblicati da IAPWS.
 
+## Modulo 03 · Conversione unità
+
+44 grandezze e 486 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
+
 ## Novità v0.2.4
 
 - Ogni campo mostra la sua sigla, la stessa riportata sullo sketch; il campo attivo evidenzia la quota.
@@ -89,7 +93,7 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` e `node steam.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` e `node units.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

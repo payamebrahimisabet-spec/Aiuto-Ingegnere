@@ -35,3 +35,12 @@ header:has(.mods){padding-bottom:0}.mods{margin-top:12px}.mods .wrap{display:fle
 @media(max-width:700px){.props.many tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);padding:7px 0}.props.many th,.props.many td{border:0;padding:2px 3px}.props.many thead tr{position:sticky;top:0}.props.many thead th:first-child{display:none}.props.many thead th{text-align:right}.props.many th[scope=row],.props.many .group th{grid-column:1/-1}.props.many .group th{padding-top:10px}.props.many td{font-size:.92rem}#steam button{width:100%}}
 [hidden]{display:none!important}.hint+input{margin-top:7px}
 .auto{display:none}.derived .auto{display:inline}.derived input{border-style:dashed;color:var(--muted)}.pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+
+/* Modulo 03 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.88rem;color:var(--muted)}.chips:empty{display:none}.chip{background:var(--tint);color:var(--ink);border:1px solid var(--line);padding:8px 12px;border-radius:99px;font-weight:650;font-size:.88rem;text-align:left}
+button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line);font-size:1.2rem;padding:0;width:46px;height:44px;flex:none}
+.value-row{display:flex;gap:8px;align-items:flex-end}.value-row input{font-size:1.25rem;font-weight:700}.unit-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}.unit-row .soft{margin-bottom:10px}.unit-row select{min-height:44px}
+#result strong{display:inline;font-size:1.7rem;overflow-wrap:anywhere}#result span{font-size:1.1rem;font-weight:700;color:var(--ink)}.copy-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.copy-row button{min-height:44px;padding:9px}button:disabled{opacity:.45;cursor:default}
+.units{font-size:.98rem}.units th,.units td{padding:0 8px}.units tbody tr{cursor:pointer}.units td{font-weight:700;font-variant-numeric:tabular-nums;padding:10px 8px;overflow-wrap:anywhere}.units thead th{padding:6px 8px;color:var(--muted)}.units tbody button{background:none;color:var(--ink);padding:10px 0;font-weight:600;text-align:left;width:100%;min-height:42px}
+.units .target{background:var(--tint)}.units .target button::after{content:' · arrivo';color:var(--accent);font-weight:700}.units .source button::after{content:' · partenza';color:var(--muted);font-weight:500}
+@media(max-width:380px){.mods a{padding:11px 12px}}
