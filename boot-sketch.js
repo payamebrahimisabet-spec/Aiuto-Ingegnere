@@ -9,7 +9,7 @@ function draw(g,max,h,unit,name,boot){
  const A=heads.profile(g.a,R),B=heads.profile(g.b,R),W=A.d+L+B.d, c=A.d+pos;
  const pa=heads.points(A),pb=heads.points(B),ph=heads.points(head), rev=(a,f)=>a.slice().reverse().map(f);
  const valid=Number.isFinite(h)&&h>=0&&h<=max+1e-12*max, hh=valid?(Math.abs(max-h)<=1e-14*max?max:Math.min(h,max)):0, z=hh-drop;
- const q=x=>`${fmt.format(x*(unit==='mm'?1000:1))} ${unit}`;
+ const q=x=>`${fmt.format(x/({mm:.001,ft:.3048,in:.0254}[unit]||1))} ${unit}`;
  const long=[...pa.map(([x,rr])=>[x,R-rr]),[c-r,0],...rev(ph,([x,rr])=>[c-rr,x-drop]),...ph.map(([x,rr])=>[c+rr,x-drop]),[c+r,0],...rev(pb,([x,rr])=>[W-x,R-rr]),...pb.map(([x,rr])=>[W-x,R+rr]),...rev(pa,([x,rr])=>[x,R+rr])];
  function view(){
   const id='boot-long', scale=Math.min(620/W,210/max);

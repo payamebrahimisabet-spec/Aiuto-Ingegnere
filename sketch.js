@@ -23,7 +23,7 @@ function sketch(g,max,h,unit,name,boot){
  const outline=sphere?`<circle cx="310" cy="157" r="${R*scale}"/>`:`<${open?'polyline':'polygon'} points="${points.map(([x,y])=>`${X(x)},${Y(y)}`).join(' ')}"/>`;
  const mask=sphere?outline:`<polygon points="${points.map(([x,y])=>`${X(x)},${Y(y)}`).join(' ')}"/>`;
  const valid=Number.isFinite(h)&&h>=0&&h<=H+1e-12*H, hh=valid?(Math.abs(H-h)<=1e-14*H?H:Math.min(H,h)):0, wet=valid&&hh>0, yL=Y(hh);
- const unitFactor=unit==='mm'?1000:1, q=n=>`${fmt.format(n*unitFactor)} ${unit}`;
+ const unitFactor=1/({mm:.001,ft:.3048,in:.0254}[unit]||1), q=n=>`${fmt.format(n*unitFactor)} ${unit}`;
  const line=(x,y,x2,y2,cls='')=>`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
  const text=(x,y,t,cls='')=>`<text x="${x}" y="${y}" class="${cls}">${esc(t)}</text>`;
  const dims=[];

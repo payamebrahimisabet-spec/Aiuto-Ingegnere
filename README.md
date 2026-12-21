@@ -4,7 +4,7 @@ Modulo 01: volumi e superfici di tank e vessel. App statica, in italiano, senza 
 
 ## Avvio
 
-Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in m o mm; il livello è riferito al punto interno più basso. I risultati sono in m³ e m². Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
+Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
 
 ## Geometrie e convenzioni
 
@@ -54,6 +54,8 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 ## Novità v0.2.3
 
+- Nuove unità: piedi (ft) e pollici (in), con risultati in ft³ e ft².
+- Risultati con due cifre decimali.
 - Boot a filo del mantello non più rifiutato per arrotondamento delle quote in mm.
 - Il livello massimo mostrato a video è accettato anche se arrotondato e vale come recipiente pieno.
 - In mm, `1.500` non è più letto come 1,5 mm: l'app chiede di chiarire.

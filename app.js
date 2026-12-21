@@ -3,8 +3,10 @@
 const $=id=>document.getElementById(id), form=$('calc'), kind=$('kind'), unit=$('unit'), fields=$('fields'), error=$('error'), limit=$('limit'), results=$('results'), breakdown=$('breakdown');
 const fmt=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:8});
 const show=n=>n!==0&&(Math.abs(n)<0.0001||Math.abs(n)>=1e9)?n.toExponential(5).replace('.',','):fmt.format(n);
-const show6=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:6});
-const cell=n=>n!==0&&(Math.abs(n)<0.0001||Math.abs(n)>=1e9)?show(n):show6.format(n);
+// Risultati: sempre due decimali; un valore piccolo ma non nullo non appare come zero.
+const fixed=new Intl.NumberFormat('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const result=n=>n>0&&n<0.005?'&lt; 0,01':fixed.format(n);
+const METRES={m:1,mm:0.001,ft:0.3048,in:0.0254};
 const optional=new Set(['boot-pos','a-crown','a-knuckle','b-crown','b-knuckle','boot-head-crown','boot-head-knuckle']);
 const saved=new Map();
 let previousUnit=unit.value;
@@ -15,7 +17,9 @@ function number(el,u=unit.value){
  if(ambiguous(raw,u))return NaN;
  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
-const factor=()=>unit.value==='mm'?0.001:1;
+const factor=()=>METRES[unit.value];
+// Valore in metri. Dopo un cambio di unità usa il valore esatto, non il testo arrotondato.
+const metres=(el,u=unit.value)=>el.dataset.si&&el.value===el.dataset.text?Number(el.dataset.si):number(el,u)*METRES[u];
 const field=(id,label,v)=>`<label>${label}<input id="${id}" inputmode="decimal" value="${v}"></label>`;
 const cap=(id,title,defaultDepth)=>`<fieldset><legend>${title}</legend><label>Tipo di fondo<select id="${id}">${Object.entries(aiutoHeads.labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
 <div id="${id}-cone" hidden>${field(id+'-d','Profondità assiale',defaultDepth)}${field(id+'-tip','Diametro terminale',0)}</div>
@@ -39,31 +43,38 @@ function checkInputs(){
 }
 // Livello in m. Il massimo mostrato a video è arrotondato: se digitato, vale come recipiente pieno.
 function readLevel(max){
- const f=factor(), h=number($('level')), top=max/f;
+ const f=factor(), h=metres($('level'));
  if(!Number.isFinite(h)||h<0)return NaN;
- if(Math.abs(h-top)<=1e-12*top||h===Number(top.toPrecision(8)))return max;
- return h>top?NaN:Math.min(max,h*f);
+ if(Math.abs(h-max)<=1e-12*max||number($('level'))===Number((max/f).toPrecision(8)))return max;
+ return h>max?NaN:h;
 }
 // Conserva le quote quando si cambia geometria. La lunghezza del tank rettangolare è una quota distinta.
 const key=(id,k)=>k==='box'&&id==='l'?'box-l':id;
 let builtKind=null;
 function remember(){
- if(builtKind)for(const el of fields.querySelectorAll('input,select'))saved.set(key(el.id,builtKind),{value:el.type==='checkbox'?el.checked:el.value,unit:unit.value,text:el.matches('input:not([type=checkbox])')});
+ if(builtKind)for(const el of fields.querySelectorAll('input,select'))saved.set(key(el.id,builtKind),{value:el.type==='checkbox'?el.checked:el.value,unit:unit.value,si:el.dataset.si,shown:el.dataset.text,text:el.matches('input:not([type=checkbox])')});
 }
-const convert=(el,from,to)=>{const n=number(el,from);if(from!==to&&Number.isFinite(n))el.value=String(Number((n*(to==='mm'?1000:0.001)).toPrecision(14))).replace('.',',');};
+function convert(el,from,to){
+ if(from===to)return;
+ const si=metres(el,from);if(!Number.isFinite(si))return;
+ el.value=String(Number((si/METRES[to]).toPrecision(8))).replace('.',',');
+ el.dataset.si=si;el.dataset.text=el.value;
+}
 function restore(){
  for(const el of fields.querySelectorAll('input,select')){
   const s=saved.get(key(el.id,kind.value));if(!s)continue;
   if(el.type==='checkbox')el.checked=s.value;else el.value=s.value;
+  if(s.text){delete el.dataset.si;if(s.si){el.dataset.si=s.si;el.dataset.text=s.shown;}}
   if(s.text)convert(el,s.unit,unit.value);
  }
  builtKind=kind.value;
 }
 function build(){
  remember();
- const k=kind.value, f=1/factor();
+ const k=kind.value, f=1; // valori iniziali in metri, convertiti sotto
  const closure='<label>Tetto<select id="closure"><option value="open">Aperto</option><option value="closed">Chiuso, piano</option></select></label>';
  fields.innerHTML=k==='box'?field('l','Lunghezza interna',4*f)+field('w','Larghezza interna',2*f)+field('z','Altezza interna',3*f)+closure:field('diam','Diametro interno',2*f)+(k==='sphere'?'':field('l',k==='tank'?'Altezza interna':'Lunghezza tratto cilindrico',3*f))+(k==='tank'?closure:k==='sphere'?'':cap('a',k==='vertical'?'Fondo inferiore':'Fondo sinistro',0.5*f)+cap('b',k==='vertical'?'Fondo superiore':'Fondo destro',0.5*f))+(k==='horizontal'?bootFields(f):'');
+ for(const el of fields.querySelectorAll('input:not([type=checkbox])'))convert(el,'m',unit.value);
  restore();
 }
 function toggle(){
@@ -77,7 +88,7 @@ function toggle(){
  }
 }}
 function readGeometry(){
- const f=factor(), read=id=>$(id)?number($(id))*f:undefined;
+ const read=id=>$(id)?metres($(id)):undefined;
  const opt=id=>$(id)?.value.trim()?read(id):undefined;
  const hd=id=>$(id)?{type:$(id).value,depth:read(id+'-d'),tipDiameter:read(id+'-tip'),flange:read(id+'-flange'),thickness:read(id+'-t'),crown:opt(id+'-crown'),knuckle:opt(id+'-knuckle')}:undefined;
  return {kind:kind.value,h:0,diameter:read('diam'),length:read('l'),width:read('w'),height:read('z'),closed:$('closure')?.value==='closed',a:hd('a'),b:hd('b'),boot:$('boot-on')?.checked?{diameter:read('boot-diam'),length:read('boot-len'),position:opt('boot-pos'),head:hd('boot-head')}:null};
@@ -100,10 +111,11 @@ function run(){
   const base=aiutoGeometry(g);limit.textContent=`Quote in ${unit.value} · Livello ammesso: 0–${show(base.max/f)} ${unit.value}`;
   g.h=readLevel(base.max);if(Number.isNaN(g.h)){$('level').setAttribute('aria-invalid','true');throw new Error('Inserisci un livello valido nell’intervallo indicato.');}
   const r=aiutoGeometry(g);
-  const metrics=[['Volume totale',r.v,'m³'],['Volume liquido',r.vl,'m³'],['Superficie interna totale',r.a,'m²'],['Superficie bagnata',r.aw,'m²'],['Superficie del pelo libero',r.free,'m²'],['Riempimento in volume',r.fill,'%']];
-  results.innerHTML='<dl class="cards">'+metrics.map(([label,value,u])=>`<div><dt>${label}</dt><dd>${show(value)} <small>${u}</small></dd></div>`).join('')+'</dl>';
+  const imperial=unit.value==='ft'||unit.value==='in', len=imperial?'ft':'m', a2=METRES[len]**2, v3=METRES[len]**3;
+  const metrics=[['Volume totale',r.v/v3,len+'³'],['Volume liquido',r.vl/v3,len+'³'],['Superficie interna totale',r.a/a2,len+'²'],['Superficie bagnata',r.aw/a2,len+'²'],['Superficie del pelo libero',r.free/a2,len+'²'],['Riempimento in volume',r.fill,'%']];
+  results.innerHTML='<dl class="cards">'+metrics.map(([label,value,u])=>`<div><dt>${label}</dt><dd>${result(value)} <small>${u}</small></dd></div>`).join('')+'</dl>';
   const wasOpen=breakdown.querySelector('details')?.open;
-  breakdown.innerHTML=`<details ${wasOpen?'open':''}><summary>Dettaglio per componente</summary><div class="table-scroll"><table><caption>Volumi in m³, superfici in m²</caption><thead><tr><th scope="col">Parte</th><th scope="col">V tot.</th><th scope="col">V liq.</th><th scope="col">A int.</th><th scope="col">A bagn.</th></tr></thead><tbody>${r.parts.map(x=>`<tr><th scope="row">${x.name}</th>${[x.v,x.vl,x.a,x.aw].map(n=>`<td>${cell(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  breakdown.innerHTML=`<details ${wasOpen?'open':''}><summary>Dettaglio per componente</summary><div class="table-scroll"><table><caption>Volumi in ${len}³, superfici in ${len}²</caption><thead><tr><th scope="col">Parte</th><th scope="col">V tot.</th><th scope="col">V liq.</th><th scope="col">A int.</th><th scope="col">A bagn.</th></tr></thead><tbody>${r.parts.map(x=>`<tr><th scope="row">${x.name}</th>${[x.v/v3,x.vl/v3,x.a/a2,x.aw/a2].map(n=>`<td>${result(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
  }catch(e){results.textContent='Nessun risultato per le quote inserite.';breakdown.replaceChildren();error.textContent=e.message;error.hidden=false;}
 }
 form.addEventListener('submit',e=>{e.preventDefault();run();});
