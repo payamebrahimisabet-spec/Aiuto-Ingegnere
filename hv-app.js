@@ -122,10 +122,12 @@ function runGas(){
  const all=[...MASS.map(([n,f])=>[n,L*f,S*f]),...VOL.map(([n,f])=>[n,m.lhv*f,m.hhv*f]),['MJ/kmol',m.lhv,m.hhv]];
  const kgs=q===null?null:q/3600*({'kg/h':1,'kmol/h':m.M,'Nm³/h':m.M/1000/H.V.normal,'Sm³/h':m.M/1000/H.V.standard})[$('g-q-u').value];
  const w15=H.wobbe(rows,basis,t,15),w0=H.wobbe(rows,basis,t,0);
- const wob=`<h3>Indice di Wobbe del gas</h3><div class="hv-cards"><div class="state-card"><span>Wobbe superiore</span><div class="big"><strong>${fmt(w15.ws)}</strong> <span>MJ/Sm³</span></div></div><div class="state-card"><span>Wobbe inferiore</span><div class="big"><strong>${fmt(w15.wi)}</strong> <span>MJ/Sm³</span></div></div></div>`
- +`<table class="units plain hv"><thead><tr><th scope="col">Unità</th><th scope="col">Wobbe inferiore</th><th scope="col">Wobbe superiore</th></tr></thead><tbody>${[['MJ/Sm³',w15,1],['kWh/Sm³',w15,1/3.6],['kcal/Sm³',w15,1000/KC],['MJ/Nm³',w0,1],['kWh/Nm³',w0,1/3.6],['kcal/Nm³',w0,1000/KC]].map(([n,w,f])=>`<tr><th scope="row">${n}</th><td>${fmt(w.wi*f)}</td><td>${fmt(w.ws*f)}</td></tr>`).join('')}</tbody></table>`
- +`<details class="wob-calc"><summary>Come è calcolato</summary><p class="muted">Gas reale come ISO 6976:2016, combustione a ${t} °C. W = PCS / √d.</p>${list([['Z del gas a 15 °C · a 0 °C',`${fmt(w15.Z,6)} · ${fmt(w0.Z,6)}`,''],['PCS ideale a 15 °C',fmt(w15.hsIdeal),'MJ/Sm³'],['PCS reale = ideale / Z',fmt(w15.hs),'MJ/Sm³'],['Densità relativa ideale = M / 28,9626',fmt(w15.dIdeal),''],['Densità relativa reale = ideale · Z aria / Z',fmt(w15.d),''],['W superiore = PCS / √d',fmt(w15.ws),'MJ/Sm³']])}${w15.missing.length?`<p class="muted">Senza fattore di somma ISO 6976 per ${w15.missing.map(esc).join(', ')}: per questi componenti gas ideale.</p>`:''}</details>`;
- $('g-out').innerHTML=notes(msg)+cards(fmt(m.lhv*k),fmt(m.hhv*k),u)+wob+(kgs!==null?power(kgs,L,S):'')
+ // Wobbe nell'unità scelta; per le unità di massa o molari, che non hanno senso per il Wobbe, MJ/Sm³.
+ const WU={'MJ/Sm³':[w15,1],'kcal/Sm³':[w15,1000/KC],'kWh/Sm³':[w15,1/3.6],'MJ/Nm³':[w0,1],'kcal/Nm³':[w0,1000/KC],'kWh/Nm³':[w0,1/3.6],'Btu/scf':[w15,H.V.standard*1000/H.V.scf*.3048**3/BTU]};
+ const [wu,[wv,wf]]=WU[u]?[u,WU[u]]:['MJ/Sm³',WU['MJ/Sm³']];
+ const card=(l,v,un)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${un}</span></div></div>`;
+ const wob=`<div class="hv-cards">${card('LHV · PCI, inferiore',fmt(m.lhv*k),u)}${card('HHV · PCS, superiore',fmt(m.hhv*k),u)}${card('Wobbe inferiore',fmt(wv.wi*wf),wu)}${card('Wobbe superiore',fmt(wv.ws*wf),wu)}</div>`;
+ $('g-out').innerHTML=notes(msg)+wob+(kgs!==null?power(kgs,L,S):'')
  +'<h3>In tutte le unità</h3>'+table(all.map(([n,a,b])=>[n,fmt(a),fmt(b)]))
  +'<h3>Altre proprietà</h3>'+list([['Massa molare media',fmt(m.M),'kg/kmol'],['Densità a 0 °C',fmt(m.M/1000/H.V.normal),'kg/Nm³'],['Densità relativa all’aria',fmt(m.rel),''],['Fattore di compressibilità Z, 15 °C',fmt(w15.Z,6),'']]);
  const n=v=>String(Number(v.toPrecision(7))).replace('.',',');

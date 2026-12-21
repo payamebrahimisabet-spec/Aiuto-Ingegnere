@@ -78,4 +78,6 @@ button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line)
 .hv-cards .state-card>span:last-child{color:var(--muted)}#c-fuel a{color:inherit}
 .spec-verdict{margin:.6rem 0;padding:.6rem .8rem;border-radius:10px;border-left:4px solid}.spec-verdict.good{background:#e6f4ee;border-color:#0b6b4f;color:#0b4a37}.spec-verdict.bad{background:#fdecec;border-color:#b42318;color:#8a1c12}
 table.spec tr.bad td,table.spec tr.bad th{color:#b42318;font-weight:600}.lim-grid{display:grid;grid-template-columns:1fr 5.5rem 5.5rem;gap:.4rem .5rem;align-items:center;margin:.4rem 0 .8rem}.lim-grid span{font-size:.9rem}
-.wob-calc{margin:.4rem 0 1rem}.wob-calc summary{cursor:pointer;font-weight:600}
+.hv-cards .state-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px}.hv-cards .big{white-space:nowrap}
+.units.hv{table-layout:fixed;width:100%}.units.hv th:first-child{width:40%}.units.hv th,.units.hv td{overflow-wrap:anywhere}
+@media(max-width:360px){.hv-cards .big strong{font-size:1.1rem}.hv-cards .big span{font-size:.78rem}.hv-cards .state-card{padding:9px 8px}}
