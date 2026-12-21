@@ -61,3 +61,5 @@ button.soft{background:var(--tint);color:var(--ink);border:1px solid var(--line)
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grid2 label{margin:0}.grid2 input{min-height:44px}.grid2 .edge input{background:var(--tint)}
 .int-fig{margin:0}.int-axis{fill:none;stroke:var(--muted);stroke-width:1.5}@media(min-width:701px){.vessel-sketch.int-plot text{font-size:14px}}
 .units.plain td{overflow-wrap:normal}#x-add{margin:12px 0 4px}
+@media(max-width:700px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.sub a{padding:8px;font-size:.86rem;gap:5px}.brand{gap:8px;letter-spacing:.05em;font-size:.92rem}.brand img{width:40px;height:37px}}
