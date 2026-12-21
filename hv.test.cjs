@@ -16,4 +16,15 @@ for(const [n,f] of H.FUELS){assert.equal(H.find(n).name,n);assert.ok(Math.abs(H.
 const el=(C,Hy,O=0)=>H.channiwala({C,H:Hy,O,N:0,S:0,A:0});
 near(el(84.12,15.88),47.89,.02);near(el(92.26,7.74),41.83,.02);
 near(H.gap(13,0),2.838,1e-3);near(H.gap(0,100),2.4431,1e-3);
+// Combustione del metano: aria 2/0,20946 = 9,548 Nm³/Nm³; fumi secchi 8,548.
+const c=H.combustion(H.atoms('CH4'),{excess:0});near(c.air,9.5484,1e-4);near(c.dry,8.5484,1e-4);near(c.wet,10.5484,1e-4);near(c.flue.O2,0,1);
+const c3=H.combustion(H.atoms('CH4'),{o2:3});near(100*c3.flue.O2/c3.dry,3,1e-9);near(c3.dry,c.dryAt(3),1e-9);
+// EPA Method 19: Fd ≈ 8710 dscf/MMBtu (HHV) per il gas naturale; metano puro un po' meno.
+const fd=c.dry*22.414/890.58*35.3147*293.15/273.15*1055.056/1000;assert.ok(fd>8450&&fd<8710,fd);
+// 100 mg/Nm³ a 3% O2 nel metano ≈ 27,9 g/GJ (PCI).
+near(100*c.dryAt(3)*22.414/H.lower(ch4,25),27.87,2e-3);
+near(H.o2correct(50,6,3),60,1e-12);near(H.NO2/22.414,2.0525,1e-4);
+// Acqua nel combustibile: nessun ossigeno richiesto, solo vapore nei fumi.
+const s=H.solidAtoms({C:85,H:15,O:0,N:0,S:0,A:0,W:0}),s2=H.solidAtoms({C:68,H:12,O:0,N:0,S:0,A:0,W:20});near(H.combustion(s2.a,{excess:0}).need,.8*H.combustion(s.a,{excess:0}).need,1e-9);
+const g=H.gasAtoms([{f:ch4},{f:H.find('NH3')},{f:H.find('N2')}],[.9,.05,.05]);near(g.fuelN,.05,1e-12);near(g.a.N,.15,1e-12);
 console.log('Test potere calorifico superati.');

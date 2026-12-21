@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.8
+# Aiuto Ingegnere v0.9
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -87,6 +87,7 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 ## Modulo 06 · Potere calorifico
 
 - **6.1 Gas:** LHV e HHV di una miscela in % molare o in massa, in unità di massa, volume o moli; potenza termica dalla portata, densità relativa e indice di Wobbe. Valori ISO 6976:2016, gas ideale.
+- **6.3 Aria, fumi, CO₂ e NOx:** aria stechiometrica ed effettiva (da O₂ nei fumi o eccesso d'aria), portata e composizione dei fumi, punto di rugiada, CO₂ emessa; NOx riportati all'O₂ di riferimento e convertiti in mg/Nm³, ppmv, g/GJ, kg/h e t/anno, con il massimo teorico dall'azoto del combustibile.
 - **6.2 Liquidi e solidi:** HHV stimato dall'analisi elementare (Channiwala-Parikh), oppure passaggio HHV ⇄ LHV da idrogeno e umidità.
 
 `hv.js` è il motore, `hv-app.js` l'interfaccia, `hv.test.cjs` i test.

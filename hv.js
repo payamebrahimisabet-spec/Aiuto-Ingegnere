@@ -59,6 +59,39 @@ const WATER=VAP[25]/MW, HW=MW/(2*1.008); // MJ per kg d'acqua; kg d'acqua per kg
 const channiwala=e=>.3491*e.C+1.1783*e.H+.1005*e.S-.1034*e.O-.0151*e.N-.0211*e.A;
 const gap=(H,W)=>WATER*(HW*H+W)/100; // HHV − LHV
 const V={normal:K.R*273.15/101325,standard:K.R*288.15/101325,scf:K.R*(519.67*5/9)/101325}; // m³/mol
-const api={FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
+// Combustione completa con aria secca. Atomi in kmol per unità di combustibile (kmol o kg).
+const AIRC={O2:.20946,N2:.7808,Ar:.00934,CO2:.0004};
+const MM={CO2:44.009,H2O:18.015,SO2:64.064,N2:28.014,O2:31.998,Ar:39.948,He:4.0026};
+const AIRM=Object.entries(AIRC).reduce((s,[k,x])=>s+x*MM[k],0);
+function atoms(formula){
+ if(!formula)return {O:2*(AIRC.O2+AIRC.CO2),N:2*AIRC.N2,Ar:AIRC.Ar,C:AIRC.CO2};
+ const a={};for(const [,e,n] of formula.matchAll(/([A-Z][a-z]?)(\d*)/g))a[e]=(a[e]||0)+(Number(n)||1);return a;
+}
+// Gas: atomi per kmol di miscela e azoto legato (non N2) per il massimo teorico di NOx.
+function gasAtoms(rows,mol){
+ const a={},fuelN={v:0};
+ rows.forEach((r,i)=>{const t=atoms(r.f.formula);for(const k in t)a[k]=(a[k]||0)+mol[i]*t[k];if(r.f.formula&&r.f.formula!=='N2')fuelN.v+=mol[i]*(t.N||0);});
+ return {a,fuelN:fuelN.v};
+}
+// Liquidi e solidi: % in massa sul tal quale → kmol per kg. L'umidità diventa H2O nei fumi.
+function solidAtoms(e){
+ const w=e.W/MW;
+ return {a:{C:e.C/12.011/100,H:e.H/1.008/100+2*w/100,O:e.O/15.999/100+w/100,N:e.N/14.007/100,S:e.S/32.06/100},fuelN:e.N/14.007/100};
+}
+// opt.excess in %, oppure opt.o2 = % O2 nei fumi secchi.
+function combustion(a,opt){
+ const C=a.C||0,H=a.H||0,O=a.O||0,N=a.N||0,S=a.S||0,Ar=a.Ar||0,He=a.He||0,need=C+H/4+S-O/2;
+ if(!(need>1e-12))return null;
+ const air=need/AIRC.O2,flue=l=>({CO2:C+l*air*AIRC.CO2,H2O:H/2,SO2:S,O2:(l-1)*need,N2:N/2+l*air*AIRC.N2,Ar:Ar+l*air*AIRC.Ar,He});
+ const dry=f=>Object.entries(f).reduce((s,[k,x])=>k==='H2O'?s:s+x,0),D0=dry(flue(1));
+ const lam=o2=>1+o2/100*D0/(air*(AIRC.O2-o2/100));
+ const l=opt.o2!==undefined?lam(opt.o2):1+opt.excess/100,f=flue(l),wet=Object.values(f).reduce((s,x)=>s+x,0);
+ return {lambda:l,need,air,airUsed:l*air,flue:f,wet,dry:dry(f),dryAt:o2=>D0*AIRC.O2/(AIRC.O2-o2/100),
+  mass:Object.entries(f).reduce((s,[k,x])=>s+x*MM[k],0),co2:C*MM.CO2};
+}
+// Correzione all'O2 di riferimento come nella Direttiva 2010/75/UE, allegato VI.
+const o2correct=(c,o2m,o2r)=>c*(21-o2r)/(21-o2m);
+const NO2=46.0055;
+const api={AIRC,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
 if(node)module.exports=api;else root.aiutoHV=api;
 })(globalThis);
