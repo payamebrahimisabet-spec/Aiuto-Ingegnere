@@ -31,16 +31,23 @@ function custom(){
   k:watt?[`W/(${L}·${d})`,by(th/l)]:[`${E}/(h·${L}·${d})`,by(3.6*e*th/l)],sigma:imp?[`lbf/${L}`,by(1/4.4482216152605/l)]:[`mN/${L}`,by(1000/l)],jt:[`${d}/${P}`,by(1/th/kp)],dT:[d,by(1/th)]};
 }
 const ROWS=[
- ['Stato',[['T','T','Temperatura'],['p','P','Pressione assoluta'],['x','x','Titolo (frazione di vapore)','–']]],
+ ['Stato',[['T','T','Temperatura'],['p','P','Pressione'],['x','x','Titolo (frazione di vapore)','–']]],
  ['Volume',[['v','v','Volume specifico'],['rho','ρ','Densità'],['z','Z','Fattore di compressibilità','–']]],
  ['Energia',[['h','h','Entalpia'],['s','s','Entropia'],['u','u','Energia interna'],['a','a','Energia libera di Helmholtz'],['g','g','Energia libera di Gibbs']]],
  ['Calori specifici',[['cp','cp','Calore specifico a pressione costante'],['cv','cv','Calore specifico a volume costante'],['gamma','γ','Rapporto cp/cv','–']]],
  ['Derivate',[['alpha','β','Coefficiente di espansione termica'],['kT','κT','Compressibilità isoterma'],['jt','μJT','Coefficiente di Joule-Thomson']]],
  ['Trasporto e altre',[['mu','μ','Viscosità dinamica'],['nu','ν','Viscosità cinematica'],['k','λ','Conduttività termica'],['pr','Pr','Numero di Prandtl','–'],['sigma','σ','Tensione superficiale'],['eps','ε','Costante dielettrica','–']]]
 ];
-const unitKey=()=>system.value==='custom'?Object.values(picks).join('|'):system.value;
+// Pressione relativa: p(g) = p(a) − patm. Il calcolo usa sempre la pressione assoluta.
+const PATM=.101325, ref=$('ref');
+let patm=PATM;
+const gauge=()=>ref.value==='g';
+const gaugeName=u=>u==='psia'?'psig':u.includes('(a)')?u.replace('(a)','(g)'):u+'(g)';
+const unitKey=()=>(system.value==='custom'?Object.values(picks).join('|'):system.value)+(gauge()?'|g'+patm:'');
 let current=null,currentKey='';
-const U=()=>{const k=unitKey();if(k!==currentKey){currentKey=k;current=system.value==='custom'?custom():SYSTEMS[k];}return current;};
+const rows=()=>ROWS.map(([g,r])=>[g,r.flatMap(x=>x[0]!=='p'?[x]:gauge()?[['p','P','Pressione relativa'],['pa','P(a)','Pressione assoluta']]:[['p','P','Pressione assoluta']])]);
+const U=()=>{const k=unitKey();if(k!==currentKey){currentKey=k;const base=system.value==='custom'?custom():SYSTEMS[system.value],[n,to,from]=base.p;
+ current={...base,pa:base.p,p:gauge()?[gaugeName(n),x=>to(x-patm),y=>from(y)+patm]:base.p};}return current;};
 let known='p'; // in saturazione: la grandezza scritta per ultima; l'altra è calcolata
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=5){
@@ -56,9 +63,17 @@ const show=(k,n,d)=>`${short(U()[k][1](n),d)} ${U()[k][0]}`;
 const bound=(k,n,up)=>{const x=U()[k][1](n),m=10**(5-Math.floor(Math.log10(Math.max(Math.abs(x),1e-9)))),r=(up?Math.floor(x*m+1e-6):Math.ceil(x*m-1e-6))/m||0;return `${short(r,7)} ${U()[k][0]}`;};
 
 const store={}; // valore interno esatto e testo mostrato, per non perdere cifre cambiando unità
-const field=(k,sym,name,hint)=>`<label class="field"><span class="field-name"><b class="sym">${sym}</b><span class="name">${name}${U()[k]?' · '+U()[k][0]:''}</span><i class="auto">calcolata</i></span><small class="hint">${hint}</small><input id="in-${k}" inputmode="${k==='T'?'text':'decimal'}" autocapitalize="off" aria-describedby="msg-${k}"><small class="msg" id="msg-${k}" hidden></small></label>`;
+const field=(k,sym,name,hint)=>`<label class="field"><span class="field-name"><b class="sym">${sym}</b><span class="name">${name}${U()[k]?' · '+U()[k][0]:''}</span><i class="auto">calcolata</i></span><small class="hint">${hint}</small><input id="in-${k}" inputmode="${k==='T'||k==='p'&&gauge()?'text':'decimal'}" autocapitalize="off" aria-describedby="msg-${k}"><small class="msg" id="msg-${k}" hidden></small></label>`;
 const saturated=()=>['liquid','vapor','mix'].includes(state.value);
 function needs(){return saturated()?['p','T',...(state.value==='mix'?['x']:[])]:['T','p'];}
+// La pressione atmosferica si scrive nell'unità scelta, sempre assoluta.
+function checkPatm(){
+ const t=$('patm').value.trim().replace(',','.'),n=t===''?NaN:U().pa[2](Number(t)),ok=n>=.03&&n<=.12,m=$('patm-msg');
+ if(gauge()&&!ok){$('patm').setAttribute('aria-invalid','true');m.textContent=`Valore non plausibile: da ${short(U().pa[1](.03),4)} a ${short(U().pa[1](.12),4)} ${U().pa[0]}. Resta in uso ${short(U().pa[1](patm),6)}.`;}
+ else $('patm').removeAttribute('aria-invalid');
+ m.hidden=!gauge()||ok;
+ return ok?n:null;
+}
 function limits(k){
  if(k==='x')return [0,1];
  if(saturated())return k==='T'?[S.TMIN,S.TC]:[S.PMIN,S.PC];
@@ -66,11 +81,14 @@ function limits(k){
 }
 function build(){
  $('picks').hidden=system.value!=='custom';
+ $('patm-label').hidden=!gauge();$('patm-unit').textContent=U().pa[0];
+ if(document.activeElement!==$('patm'))$('patm').value=short(U().pa[1](patm),7);
+ checkPatm();
  if(!saturated())for(const k in store)if(store[k].derived)delete store[k];
  $('fields').innerHTML=(saturated()?'<p class="muted">Scrivi la pressione oppure la temperatura: l’altra si calcola da sola.</p>':'')+needs().map(k=>{
   const [a,b]=limits(k);
   return k==='x'?field('x','x','Titolo','Massa di vapore sulla massa totale: da 0 (liquido) a 1 (vapore). Esempio: 0,85.')
-  :field(k,k==='T'?'T':'P',k==='T'?'Temperatura':'Pressione',k==='T'?`Da ${bound('T',a)} a ${bound('T',b,true)}.`:`Pressione assoluta, non relativa. ${a?`Da ${bound('p',a)} a ${bound('p',b,true)}.`:`Fino a ${bound('p',b,true)}.`}`);
+  :field(k,k==='T'?'T':'P',k==='T'?'Temperatura':'Pressione',k==='T'?`Da ${bound('T',a)} a ${bound('T',b,true)}.`:`${gauge()?'Pressione relativa, come la legge il manometro.':'Pressione assoluta, non relativa.'} ${a?`Da ${bound('p',a)} a ${bound('p',b,true)}.`:`Fino a ${bound('p',b,true)}.`}`);
  }).join('');
  for(const k of needs())if(store[k])write(k);
  if(saturated()&&!store[known]){const other=known==='p'?'T':'p';if(store[other])known=other;}
@@ -98,12 +116,12 @@ function read(ask){
   let n=s?.si;
   if(n===undefined){message(k,`“${text}” non è un numero valido. Usa la virgola per i decimali, senza separatore delle migliaia.`);ok=false;continue;}
   const [a,b]=limits(k),tol=k==='x'?0:1e-6*b;
-  if(k==='p'&&n<=0){message(k,'La pressione assoluta deve essere maggiore di zero.');ok=false;continue;}
+  if(k==='p'&&n<=0){message(k,gauge()?`Sotto il vuoto assoluto: deve essere maggiore di ${show('p',0)}.`:'La pressione assoluta deve essere maggiore di zero.');ok=false;continue;}
   if(n<a-tol||n>b+tol){
    message(k,k==='x'?`Il titolo va da 0 a 1${n>1&&n<=100?`: per ${short(n)}% scrivi ${short(n/100)}`:''}.`
     :saturated()&&n>b?`Sopra il punto critico (${show('T',S.TC)}, ${show('p',S.PC)}) liquido e vapore saturo non esistono.`
     :state.value==='sub'&&k==='T'&&n>b?`Oltre la temperatura critica (${show('T',S.TC)}) il liquido non esiste.`
-    :`Fuori dal campo della formulazione: da ${a?bound(k,a):'0'} a ${bound(k,b,true)}.`);
+    :`Fuori dal campo della formulazione: da ${a||k==='p'&&gauge()?bound(k,a):'0'} a ${bound(k,b,true)}.`);
    ok=false;continue;
   }
   q[k]=Math.min(b,Math.max(a,n));
@@ -134,13 +152,14 @@ function describe(q,o){
 }
 let table=''; // testo per la copia
 function render(cols,title,note){
- const u=U(),many=cols.length>1;
- const value=(k,o)=>k==='x'?(o.x===undefined?'—':short(o.x)):k==='T'||k==='p'?fmt(u[k][1](o[k]),6):u[k]?(o[k]===undefined?'—':fmt(u[k][1](o[k]))):fmt(o[k]);
+ const u=U(),many=cols.length>1,list=rows();
+ for(const c of cols)c.o.pa=c.o.p;
+ const value=(k,o)=>k==='x'?(o.x===undefined?'—':short(o.x)):k==='T'||k==='p'||k==='pa'?fmt(u[k][1](o[k]),6):u[k]?(o[k]===undefined?'—':fmt(u[k][1](o[k]))):fmt(o[k]);
  const cell=(k,o)=>o.x!==undefined&&o.x>0&&o.x<1&&k==='jt'?value(k,o)+'<sup>*</sup>':value(k,o);
- results.innerHTML=`<div class="state-card"><strong>${title}</strong><span>${note}</span></div><div class="table-scroll"><table class="props${many?' many':''}"><thead><tr><th scope="col">Proprietà</th>${cols.map(c=>`<th scope="col">${c.name}</th>`).join('')}</tr></thead>${ROWS.map(([group,rows])=>`<tbody><tr class="group"><th colspan="${cols.length+1}" scope="rowgroup">${group}</th></tr>${rows.map(([k,sym,name,unit])=>`<tr><th scope="row"><div class="prop"><b class="sym">${sym}</b><span>${name}<small>${unit?'adimensionale':u[k][0]}</small></span></div></th>${cols.map(c=>`<td>${cell(k,c.o)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table></div>`+
+ results.innerHTML=`<div class="state-card"><strong>${title}</strong><span>${note}</span></div><div class="table-scroll"><table class="props${many?' many':''}"><thead><tr><th scope="col">Proprietà</th>${cols.map(c=>`<th scope="col">${c.name}</th>`).join('')}</tr></thead>${list.map(([group,rows])=>`<tbody><tr class="group"><th colspan="${cols.length+1}" scope="rowgroup">${group}</th></tr>${rows.map(([k,sym,name,unit])=>`<tr><th scope="row"><div class="prop"><b class="sym">${sym}</b><span>${name}<small>${unit?'adimensionale':u[k][0]}</small></span></div></th>${cols.map(c=>`<td>${cell(k,c.o)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table></div>`+
  (many?'<p class="muted">— : per la miscela proprietà non applicabile. A P costante la T non cambia, quindi cp, β e κT sono infiniti; per le altre usa i valori delle due fasi. * Lungo la saturazione: dT/dP.</p>'
   :cols[0].o.sigma===undefined?'<p class="muted">La tensione superficiale esiste solo in saturazione, dove liquido e vapore convivono.</p>':'');
- table=[[ 'Proprietà','Simbolo','Unità',...cols.map(c=>c.name)],...ROWS.flatMap(([,rows])=>rows.map(([k,sym,name,unit])=>[name,sym,unit||u[k][0],...cols.map(c=>{const n=k==='x'?c.o.x:u[k]?(c.o[k]===undefined?undefined:u[k][1](c.o[k])):c.o[k];return Number.isFinite(n)?String(Number(n.toPrecision(7))).replace('.',','):'';})]))].map(r=>r.join('\t')).join('\n');
+ table=[[ 'Proprietà','Simbolo','Unità',...cols.map(c=>c.name)],...list.flatMap(([,rows])=>rows.map(([k,sym,name,unit])=>[name,sym,unit||u[k][0],...cols.map(c=>{const n=k==='x'?c.o.x:u[k]?(c.o[k]===undefined?undefined:u[k][1](c.o[k])):c.o[k];return Number.isFinite(n)?String(Number(n.toPrecision(7))).replace('.',','):'';})]))].map(r=>r.join('\t')).join('\n');
  copy.hidden=false;
 }
 function warnings(o){
@@ -210,15 +229,23 @@ function run(ask=false){
  if(ask&&matchMedia('(max-width:700px)').matches)$('output-title').scrollIntoView({behavior:'smooth'});
 }
 form.addEventListener('submit',e=>{e.preventDefault();run(true);});
-form.addEventListener('input',e=>{const k=e.target.id?.replace('in-','');if(e.target.matches('input')){store[k]={text:e.target.value,si:parse(k,e.target.value),system:unitKey()};if(saturated()&&k!=='x')known=k;run();}});
-const save=()=>{try{localStorage.setItem('aiuto-steam-units',JSON.stringify({system:system.value,picks}));}catch{}};
+form.addEventListener('input',e=>{
+ if(e.target.id==='patm'){
+  const n=checkPatm();if(n===null)return;
+  patm=n;save();
+  // La lettura del manometro resta quella scritta: cambia la pressione assoluta.
+  const s=store.p;if(s&&!s.derived){s.si=parse('p',s.text);s.system=unitKey();}
+  build();run();return;
+ }
+ const k=e.target.id?.replace('in-','');if(e.target.matches('input')){store[k]={text:e.target.value,si:parse(k,e.target.value),system:unitKey()};if(saturated()&&k!=='x')known=k;run();}});
+const save=()=>{try{localStorage.setItem('aiuto-steam-units',JSON.stringify({system:system.value,picks,ref:ref.value,patm}));}catch{}};
 const NAMES={p:'Pressione',T:'Temperatura',L:'Lunghezza',E:'Energia',M:'Massa'};
-try{const o=JSON.parse(localStorage.getItem('aiuto-steam-units'));if(o){if([...system.options].some(x=>x.value===o.system))system.value=o.system;for(const k in picks)if(Object.hasOwn(PICK[k],o.picks?.[k]))picks[k]=o.picks[k];}}catch{}
+try{const o=JSON.parse(localStorage.getItem('aiuto-steam-units'));if(o){if([...system.options].some(x=>x.value===o.system))system.value=o.system;if(o.ref==='g')ref.value='g';if(o.patm>=.03&&o.patm<=.12)patm=o.patm;for(const k in picks)if(Object.hasOwn(PICK[k],o.picks?.[k]))picks[k]=o.picks[k];}}catch{}
 $('picks').innerHTML='<legend>Unità scelte</legend><div class="pick-grid">'+Object.keys(PICK).map(k=>`<label>${NAMES[k]}<select data-pick="${k}">${Object.keys(PICK[k]).map(u=>`<option${u===picks[k]?' selected':''}>${u}</option>`).join('')}</select></label>`).join('')+'</div>';
 form.addEventListener('change',e=>{
  const k=e.target.dataset.pick;if(k)picks[k]=e.target.value;
- if(k||e.target===system)save();
- if(k||e.target===system||e.target===state){build();run();}
+ if(k||e.target===system||e.target===ref)save();
+ if(k||e.target===system||e.target===ref||e.target===state){build();run();}
 });
 copy.addEventListener('click',async()=>{const t=copy.textContent;try{await navigator.clipboard.writeText(table);copy.textContent='Copiato: incolla in Excel';}catch{copy.textContent='Copia non riuscita';}setTimeout(()=>copy.textContent='Copia tabella',2000);});
 build();run();
