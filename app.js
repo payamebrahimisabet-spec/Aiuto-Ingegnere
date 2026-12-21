@@ -10,19 +10,27 @@ function number(el){
 }
 const factor=()=>unit.value==='mm'?0.001:1;
 const field=(id,label,v)=>`<label>${label}<input id="${id}" inputmode="decimal" value="${v}"></label>`;
-const cap=(id,title,defaultDepth)=>`<fieldset><legend>${title}</legend><label>Tipo di fondo<select id="${id}"><option value="flat">Piano</option><option value="cone">Conico / tronco-conico</option></select></label><div id="${id}-fields" hidden>${field(id+'-d','Profondità assiale',defaultDepth)}${field(id+'-tip','Diametro terminale',0)}</div></fieldset>`;
+const cap=(id,title,defaultDepth)=>`<fieldset><legend>${title}</legend><label>Tipo di fondo<select id="${id}">${Object.entries(aiutoHeads.labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+<div id="${id}-cone" hidden>${field(id+'-d','Profondità assiale',defaultDepth)}${field(id+'-tip','Diametro terminale',0)}</div>
+<div id="${id}-curved" hidden>${field(id+'-flange','Collarino cilindrico (0 se assente o già incluso nel tratto cilindrico)',0)}</div>
+<div id="${id}-thickness" hidden>${field(id+'-t','Spessore del fondo s (0 = approssimazione nominale)',0)}</div>
+<div id="${id}-custom" hidden>${field(id+'-crown','Raggio interno di bombatura Rc (opzionale)','')}${field(id+'-knuckle','Raggio interno di raccordo r (opzionale)','')}</div></fieldset>`;
 function build(){
  const k=kind.value, f=1/factor();
  const closure='<label>Tetto<select id="closure"><option value="open">Aperto</option><option value="closed">Chiuso, piano</option></select></label>';
  fields.innerHTML=k==='box'?field('l','Lunghezza interna',4*f)+field('w','Larghezza interna',2*f)+field('z','Altezza interna',3*f)+closure:field('diam','Diametro interno',2*f)+(k==='sphere'?'':field('l',k==='tank'?'Altezza interna':'Lunghezza tratto cilindrico',3*f))+(k==='tank'?closure:k==='sphere'?'':cap('a',k==='vertical'?'Fondo inferiore':'Fondo sinistro',0.5*f)+cap('b',k==='vertical'?'Fondo superiore':'Fondo destro',0.5*f));
 }
 function toggle(){for(const id of ['a','b'])if($(id)){
- const div=$(id+'-fields');div.hidden=$(id).value!=='cone';
- for(const el of div.querySelectorAll('input'))el.disabled=div.hidden;
+ const type=$(id).value;
+ for(const [suffix,visible] of [['cone',type==='cone'],['curved',aiutoHeads.curved(type)],['thickness',aiutoHeads.usesThickness(type)],['custom',type==='f']]){
+  const div=$(id+'-'+suffix);div.hidden=!visible;
+  for(const el of div.querySelectorAll('input'))el.disabled=!visible;
+ }
 }}
 function readGeometry(){
  const f=factor(), read=id=>$(id)?number($(id))*f:undefined;
- const hd=id=>$(id)?{type:$(id).value,depth:read(id+'-d'),tipDiameter:read(id+'-tip')}:undefined;
+ const opt=id=>$(id)?.value.trim()?read(id):undefined;
+ const hd=id=>$(id)?{type:$(id).value,depth:read(id+'-d'),tipDiameter:read(id+'-tip'),flange:read(id+'-flange'),thickness:read(id+'-t'),crown:opt(id+'-crown'),knuckle:opt(id+'-knuckle')}:undefined;
  return {kind:kind.value,h:0,diameter:read('diam'),length:read('l'),width:read('w'),height:read('z'),closed:$('closure')?.value==='closed',a:hd('a'),b:hd('b')};
 }
 function refreshSketch(){

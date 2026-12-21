@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v0.2
+# Aiuto Ingegnere v0.2.1
 
 Modulo 01: volumi e superfici di tank e vessel. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -9,14 +9,30 @@ Estrai tutti i file e apri `index.html` in un browser. Le quote sono interne, in
 ## Geometrie e convenzioni
 
 - Tank cilindrico verticale o rettangolare: fondo piano, aperto o con tetto piano.
-- Vessel cilindrico orizzontale o verticale: due fondi configurabili separatamente, piani oppure conici concentrici. Per un tronco di cono è inclusa la chiusura piana del diametro terminale; diametro terminale zero per il cono a punta.
+- Vessel cilindrico orizzontale o verticale: due fondi configurabili separatamente: piani, conici concentrici o bombati. Per un tronco di cono è inclusa la chiusura piana del diametro terminale; diametro terminale zero per il cono a punta.
 - Vessel sferico: calotta sferica per volume liquido e area bagnata.
 - Il pelo libero è distinto dall'area bagnata. A vuoto è zero; a pieno è zero per i recipienti chiusi, mentre nei tank aperti è l'area della sezione sommitale.
 - Le aree di giunzione fra mantello e fondi non sono pareti e non sono conteggiate. Il volume è geometrico, non operativo. Nessuna correzione per inclinazione, internals, bocchelli o raccordi.
 
-## Sketch interattivo (v0.2)
+## Sketch interattivo
 
-La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote geometriche non valide lo sketch non è mostrato.
+La sezione ortografica si aggiorna durante l'inserimento delle quote, senza premere Calcola. Il profilo usa una scala uniforme per gli assi della vista; la zona azzurra è la sezione del liquido, non la percentuale di volume. Il livello h è riferito al punto interno più basso. Per il tank rettangolare è presente anche la pianta. Per i vessel orizzontali è presente la sezione trasversale del mantello. Assi e giunzioni sono tratteggiati; A e B indicano le profondità assiali complessive dei fondi. Il disegno è schematico, non costruttivo. Con livello non valido si mostra solo il profilo; con quote geometriche non valide lo sketch non è mostrato.
+
+## Fondi bombati: modelli geometrici
+
+| Opzione | Profilo interno utilizzato |
+| --- | --- |
+| Ellittico 2:1 ASME | Semiellissoide ideale, profondità Di/4 |
+| ASME 2:1, approssimazione a due archi | Rc = 0,90 Di, r = 0,17 Di |
+| Pseudoellittico DIN 28013 | Due archi tangenti: Rc = 0,80 De, r = 0,154 De |
+| Semiellittico NF E 81-103 | Semiellissoide ideale 1,9:1, profondità Di/3,8 |
+| Semiellittico Tipo F | Profilo nominale Tecnofondi a due archi: Rc = 0,80 De, r = De/6,5. I raggi possono essere sostituiti con quelli del disegno del costruttore. |
+
+Di è il diametro interno; De = Di + 2s, con s spessore del fondo. I raggi Rc e r sono raggi interni. Per i profili a due archi la profondità risulta dalla tangenza geometrica, non da una seconda formula empirica. Lo spessore zero equivale a usare Di come riferimento nominale per De, non rappresenta una lamiera reale.
+
+Il collarino cilindrico si imposta per ciascun fondo, con valore iniziale 0. Se lo inserisci separatamente, escludilo dalla lunghezza del mantello; se è già incluso nella quota del tratto cilindrico, lascialo a 0. Non sono applicati minimi costruttivi, tolleranze, verifiche di codice o verifiche meccaniche. Per una geometria as-built usa il disegno del costruttore; non usare il modello come tabella di taratura.
+
+Riferimenti geometrici: [S.I.F.E.A. (ASME 2:1 e DIN 28013)](https://www.sifea.it/products/0001.html), [KÖNIG + CO. (profondità 2:1)](https://www.koenig-co.de/en/products/tank-heads/elliptical-head.html), [De Plaatijzerindustrie (base dei raggi DIN)](https://plaatijzerindustrie.com/korfboogbodem/), [AFNOR (NF E 81-103)](https://norminfo.afnor.org/consultation/117149), [Tecnofondi (Tipo F)](https://tecnofondi.it/prodotti/fondi-tipo-f/).
 
 ## Metodo
 
@@ -24,9 +40,11 @@ Tank, sfera, cilindro verticale e fondi verticali: formule geometriche. Per un t
 
 Cilindro orizzontale: area del segmento circolare × lunghezza per il volume, arco bagnato × lunghezza per la superficie laterale bagnata, corda × lunghezza per il pelo libero. Nei fondi conici orizzontali si integrano queste grandezze lungo il profilo a raggio variabile: Simpson composito con 256 intervalli e cambio di variabile alle tangenti. Per la superficie laterale si usa la lunghezza lungo la generatrice, non la profondità assiale.
 
+Per i fondi bombati, il disegno e il motore condividono il profilo parametrico in `heads.js`. I volumi e le superfici sono integrati sulle sezioni circolari e sulle generatrici. Per il vessel verticale il pelo libero è l’area del disco alla quota del liquido; per l’orizzontale è l’integrale della corda bagnata lungo l’asse. Il profilo grafico è campionato, mentre i calcoli integrano il profilo analitico.
+
 ## Test
 
-Con Node.js: `node geometry.test.cjs` e `node sketch.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` e `node heads.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 

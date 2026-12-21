@@ -1,7 +1,8 @@
-/* Aiuto Ingegnere v0.1 | quote interne SI */
+/* Aiuto Ingegnere v0.2.1 | quote interne SI */
 (function(root){
 'use strict';
 const P=Math.PI, disk=r=>P*r*r;
+const heads=typeof module!=='undefined'&&module.exports?require('./heads.js'):root.aiutoHeads;
 function dim(x,label,zero=false){
  if(!Number.isFinite(x)||x>1e6||(zero?x<0:x<1e-6)) throw new Error(label+': valore fuori intervallo.');
  return x;
@@ -34,6 +35,48 @@ function head(headData,R){
 }
 const frustum=(a,b,l)=>P*l*(a*a+a*b+b*b)/3;
 const lateral=(a,b,l)=>P*(a+b)*Math.hypot(l,b-a);
+// Motore per vessel con almeno un fondo bombato. I casi preesistenti restano invariati.
+function dishedVessel(g,R,L){
+ const {kind,h}=g, horizontal=kind==='horizontal', A=heads.profile(g.a,R), B=heads.profile(g.b,R);
+ const max=horizontal?2*R:A.d+L+B.d;level(h,max);
+ const y=h-R, parts=[];let free=0;
+ const add=(name,v,a,vl,aw)=>parts.push({name,v,a,vl,aw});
+ function addHead(H,first){
+  const name=horizontal?(first?'Fondo sinistro':'Fondo destro'):(first?'Fondo inferiore':'Fondo superiore');
+  const cap=disk(H.tip);let v=0,a=cap,vl=0,aw=horizontal?segment(H.tip,y)[0]:first&&h>0?cap:0;
+  const z=first?h:max-h;
+  for(const piece of H.pieces){
+   const dv=t=>{const [,r,dx]=piece(t);return disk(r)*dx;};
+   const da=t=>{const [,r,,ds]=piece(t);return 2*P*r*ds;};
+   v+=integral(dv,0,1);a+=integral(da,0,1);
+   if(h===0||h===max)continue;
+   if(horizontal){
+    const t0=heads.cut(piece,1,Math.abs(y));
+    if(y>0){vl+=integral(dv,0,t0);aw+=integral(da,0,t0);}
+    vl+=integral(t=>{const [,r,dx]=piece(t);return segment(r,y)[0]*dx;},t0,1);
+    aw+=integral(t=>{const [,r,,ds]=piece(t);return segment(r,y)[1]*ds;},t0,1);
+    free+=integral(t=>{const [,r,dx]=piece(t);return segment(r,y)[2]*dx;},t0,1);
+   }else{
+    const t0=heads.cut(piece,0,z), start=first?0:t0, end=first?t0:1;
+    vl+=integral(dv,start,end);aw+=integral(da,start,end);
+   }
+  }
+  add(name,v,a,h===0?0:h===max?v:Math.min(v,Math.max(0,vl)),h===0?0:h===max?a:Math.min(a,Math.max(0,aw)));
+ }
+ if(horizontal){
+  const [area,arc,chord]=segment(R,y);
+  add('Mantello',disk(R)*L,2*P*R*L,area*L,arc*L);free=chord*L;
+  addHead(A,true);addHead(B,false);
+ }else{
+  addHead(A,true);
+  const wet=Math.max(0,Math.min(L,h-A.d));
+  add('Mantello',disk(R)*L,2*P*R*L,h===max?disk(R)*L:disk(R)*wet,h===max?2*P*R*L:2*P*R*wet);
+  addHead(B,false);
+  if(h>0&&h<max)free=disk(h<A.d?heads.radiusAt(A,h):h>A.d+L?heads.radiusAt(B,max-h):R);
+ }
+ const sum=k=>parts.reduce((s,p)=>s+p[k],0), v=sum('v'),a=sum('a'),vl=sum('vl'),aw=sum('aw');
+ return {max,v,a,vl,aw,free,fill:100*vl/v,parts};
+}
 function geometry(g){
  const {kind,h}=g;
  let max, parts=[], free=0;
@@ -58,7 +101,9 @@ function geometry(g){
    if(g.closed)add('Tetto',0,disk(R),0,h===max?disk(R):0);
    free=h>0&&(h<max||!g.closed)?disk(R):0;
   }else if(kind==='vertical'||kind==='horizontal'){
-   const L=dim(g.length,'Tratto cilindrico'), A=head(g.a,R), B=head(g.b,R);
+   const L=dim(g.length,'Tratto cilindrico');
+   if(heads.curved(g.a?.type)||heads.curved(g.b?.type))return dishedVessel(g,R,L);
+   const A=head(g.a,R), B=head(g.b,R);
    if(kind==='vertical'){
     max=A.d+L+B.d;level(h,max);
     let z=0;
