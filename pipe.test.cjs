@@ -12,4 +12,10 @@ near(P.pmax('2.2',1,100),42.2,1e-12);assert.equal(P.pmax('2.1',0,550),null);near
 near(P.tmax('1.1',1,40),250+(41.9-40)/(41.9-39.8)*50,1e-9);assert.equal(P.tmax('1.1',0,20),null);near(P.tmax('2.1',1,2),816,0);
 for(const g of Object.values(P.GROUPS)){assert.equal(g.P.length,g.T.length);for(let c=0;c<7;c++)for(let i=1;i<g.T.length;i++)if(g.P[i][c]!=null)assert.ok(g.P[i][c]<=g.P[i-1][c],`${g.name} ${c} ${i}`);
  for(const row of g.P){const v=row.filter(x=>x!=null);for(let i=1;i<v.length;i++)assert.ok(v[i]>v[i-1]);}}
+// B31.3: A106 B 20 ksi = 137,9 MPa fino a 400 °F; a 260 °C (500 °F) 18,9 ksi. 6" a 40 bar: t = P·D/2(S·E + P·Y).
+near(P.allow('a106',100),137.895,1e-4);near(P.allow('a106',260),18.9*6.894757,1e-4);assert.equal(P.allow('ti2',300),null);
+near(P.thickness(4,168.3,137.895,1,1,.4),4*168.3/(2*(137.895+1.6)),1e-12);near(P.pAllow(P.thickness(4,168.3,137.895,1,1,.4),168.3,137.895,1,1,.4),4,1e-9);
+near(P.yCoef('f',496),.45,1e-9);near(P.yCoef('a',700),.7,1e-12);
+// Dilatazione: acciaio al carbonio da 70 a 400 °F = 2,70 in/100 ft (B31.3 tabella C-1).
+near(P.expansion('cs',30.48,21.1111,204.4444).dL/25.4,2.70,1e-6);
 console.log('Test tubazioni superati.');

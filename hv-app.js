@@ -221,10 +221,37 @@ function runComb(){
  out.innerHTML=h;
 }
 
-const RUN={gas:runGas,liq:runLiq,comb:runComb};
+/* 6.4 Acqua nel gas naturale */
+const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
+const card=(l,v,u)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${u}</span></div></div>`;
+const WU={'mg/Sm³':1,'mg/Nm³':273.15/288.15,'lb/MMscf':H.MG_PER_LBMM,'ppmv':18015.28*(101325/(8.314462618*288.15))/1e6};
+const PG={bara:[1,0],barg:[1,1.01325],psia:[0.0689475729,0],psig:[0.0689475729,1.01325],MPa:[10,0]};
+$('s-h2o').innerHTML=`<section class="panel"><h2>Acqua nel gas naturale</h2><form autocomplete="off"><div class="mix-top">
+${select('w-mode','Calcolo richiesto',[['w','Contenuto d’acqua dal punto di rugiada'],['td','Punto di rugiada dal contenuto d’acqua']],'w')}
+<div class="field qty"><label for="w-p"><span class="field-name"><span class="name">Pressione del gas</span></span></label><div class="qty-row"><input id="w-p" inputmode="decimal" aria-describedby="w-p-msg"><select id="w-p-u" data-mem aria-label="Unità">${options(Object.keys(PG),mem['w-p-u']||'barg')}</select></div><small class="msg" id="w-p-msg" hidden></small></div>
+<div class="field qty" id="w-t-box"><label for="w-t"><span class="field-name"><span class="name">Punto di rugiada dell’acqua</span></span></label><div class="qty-row"><input id="w-t" inputmode="decimal" aria-describedby="w-t-msg"><span class="unit-tag">°C</span></div><small class="msg" id="w-t-msg" hidden></small></div>
+<div class="field qty" id="w-w-box"><label for="w-w"><span class="field-name"><span class="name">Contenuto d’acqua</span></span></label><div class="qty-row"><input id="w-w" inputmode="decimal" aria-describedby="w-w-msg"><select id="w-w-u" data-mem aria-label="Unità">${options(Object.keys(WU),mem['w-w-u']||'mg/Sm³')}</select></div><small class="msg" id="w-w-msg" hidden></small></div></div>
+<div id="w-out" aria-live="polite"></div></form></section>`;
+function wnum(id,check){const el=$(id),m=$(id+'-msg'),t=el.value.trim();el.removeAttribute('aria-invalid');m.hidden=true;if(!t)return null;const v=parse(t),e=Number.isFinite(v)?check(v):'Non è un numero.';if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;return NaN;}return v;}
+function runH2o(){
+ const md=$('w-mode').value,out=$('w-out');$('w-t-box').hidden=md!=='w';$('w-w-box').hidden=md!=='td';
+ const pu=PG[$('w-p-u').value],pv=wnum('w-p',v=>{const b=v*pu[0]+pu[1];return b<1||b>200?'Serve una pressione tra 1 e 200 bara.':'';});
+ const tv=md==='w'?wnum('w-t',v=>v<-40||v>100?'Serve un valore tra −40 e 100 °C.':''):0,wu=$('w-w-u').value,wv=md==='td'?wnum('w-w',v=>v<=0?'Deve essere maggiore di zero.':''):0;
+ if([pv,tv,wv].some(x=>Number.isNaN(x))){out.innerHTML='<p class="muted">Correggi i campi in rosso.</p>';return;}
+ if(pv==null||tv==null||wv==null){out.innerHTML='<p class="muted">Inserisci la pressione e '+(md==='w'?'il punto di rugiada.':'il contenuto d’acqua.')+'</p>';return;}
+ const p=pv*pu[0]+pu[1],lim=H.waterContent(-5,71.01325);
+ let w,td;
+ if(md==='w'){td=tv;w=H.waterContent(td,p);}else{w=wv*WU[wu];td=H.waterDew(w,p);if(td==null){out.innerHTML='<p class="muted">Contenuto troppo basso: rugiada sotto −60 °C.</p>';return;}}
+ const d70=H.waterDew(w,71.01325),ok=w<=lim*(1+1e-9);
+ out.innerHTML=`<div class="hv-cards">${md==='w'?Object.keys(WU).slice(0,4).map(u=>card(`Contenuto d’acqua`,fmt(w/WU[u],4),u)).join(''):card('Punto di rugiada dell’acqua',fix(td,2),'°C')+card('A 70 barg',d70==null?'< −60':fix(d70,2),'°C')}</div>`
+ +`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?'✓ Entro':'✗ Oltre'} la specifica di rete</b> · rugiada ≤ −5 °C a 70 barg, cioè al massimo ${fmt(lim,4)} mg/Sm³ con questa correlazione${md==='w'?`; questo gas a 70 barg ha la rugiada a ${d70==null?'meno di −60':fix(d70,2)} °C`:''}.</div>`
+ +'<p class="muted">Correlazione di Bukacek per gas naturale dolce, incertezza circa ±5% sopra 0 °C. Sotto 0 °C e ad alta pressione può scostarsi di oltre il 10% dalla ISO 18453 (GERG-water), che è il metodo dei Codici di rete: usala per verifiche rapide. Non considera CO₂ e H₂S elevati né la formazione di idrati.</p>';
+}
+
+const RUN={gas:runGas,liq:runLiq,comb:runComb,h2o:runH2o};
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();if(s&&s.id!=='s-comb')runComb();});
 document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}RUN[s.id.slice(2)]();if(s.id!=='s-comb')runComb();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'gas';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
-addEventListener('hashchange',go);go();runGas();runLiq();runComb();
+addEventListener('hashchange',go);go();runGas();runLiq();runComb();runH2o();
 })();

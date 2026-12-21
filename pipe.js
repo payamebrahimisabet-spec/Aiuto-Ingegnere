@@ -69,6 +69,46 @@ Object.assign(GROUPS,{
 });
 // Ordine dei gruppi nel menu.
 const ORDER=['1.1','1.2','1.3','1.9','1.10','1.15','2.1','2.2','2.3','2.8'];
+
+// ASME B31.3 Tabella A-1: tensione ammissibile S (ksi) alle temperature in °F. kind: f = ferritico, a = austenitico, o = altro (Y = 0,4).
+const F7=[100,200,300,400,500,600,700];
+const STRESS={
+ a106:{name:'A106 B, A53 B, API 5L B, A333 Gr.6',kind:'f',F:[100,200,300,400,500,600,650,700,750,800,850,900,950,1000,1050,1100],S:[20,20,20,20,18.9,17.3,17.0,16.5,13.0,10.8,8.7,6.5,4.5,2.5,1.6,1.0]},
+ tp304:{name:'A312 TP304',kind:'a',F:F7,S:[20,20,20,18.6,17.5,16.6,15.8]},
+ tp304l:{name:'A312 TP304L',kind:'a',F:F7,S:[16.7,16.7,16.7,15.8,14.7,14.0,13.5]},
+ tp316:{name:'A312 TP316',kind:'a',F:F7,S:[20,20,20,19.3,18.0,17.0,16.3]},
+ tp316l:{name:'A312 TP316L',kind:'a',F:[100,200,300,400,500,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500],S:[16.7,16.7,16.7,15.7,14.8,14.0,13.7,13.5,13.2,12.9,12.7,12.4,12.1,11.8,11.6,11.4,8.8,6.4,4.7,3.5,2.5,1.8,1.3,1.0]},
+ tp347:{name:'A312 TP347',kind:'a',F:F7,S:[20,20,20,20,20,19.3,18.7]},
+ s31803:{name:'Duplex 2205 (S31803)',kind:'o',F:[100,200,300,400,500,600],S:[30,30,28.9,27.8,27.2,26.9]},
+ s32750:{name:'Super duplex 2507 (S32750)',kind:'o',F:[100,200,300,400,500,600],S:[38.7,36.3,34.8,34.0,33.9,33.9]},
+ n08825:{name:'Lega 825 (N08825)',kind:'o',F:F7,S:[23.3,23.3,23.3,23.3,23.3,23.3,23.3]},
+ ti2:{name:'Titanio Gr. 2 (R50400)',kind:'o',F:[100,200,300,400,500],S:[16.6,14.4,12.0,10.2,8.8]}
+};
+const KSI=6.894757;
+// S in MPa alla temperatura °C (interpolazione lineare); null fuori tabella. Sotto 38 °C vale la prima colonna.
+function allow(id,T){const m=STRESS[id],F=(T*1.8)+32;if(F<=m.F[0])return m.S[0]*KSI;for(let i=1;i<m.F.length;i++)if(F<=m.F[i]+1e-9)return (m.S[i-1]+(m.S[i]-m.S[i-1])*(F-m.F[i-1])/(m.F[i]-m.F[i-1]))*KSI;return null;}
+// Coefficiente Y, tabella 304.1.1 (t < D/6), con interpolazione.
+function yCoef(kind,T){
+ const lin=(pts)=>{if(T<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(T<=pts[i][0])return pts[i-1][1]+(pts[i][1]-pts[i-1][1])*(T-pts[i-1][0])/(pts[i][0]-pts[i-1][0]);return pts[pts.length-1][1];};
+ if(kind==='f')return lin([[482,.4],[510,.5],[538,.7]]);
+ if(kind==='a')return lin([[566,.4],[593,.5],[621,.7]]);
+ return .4;
+}
+// Spessore di pressione (304.1.2): t = P·D / 2(S·E·W + P·Y). P e S nella stessa unità, D in mm.
+function thickness(P,D,S,E,W,Y){return P*D/(2*(S*E*W+P*Y));}
+// Pressione ammessa con spessore utile tu: P = 2·S·E·W·tu / (D − 2·Y·tu).
+function pAllow(tu,D,S,E,W,Y){return tu>0?2*S*E*W*tu/(D-2*Y*tu):0;}
+
+// Dilatazione termica totale da 0 °F (in/100 ft), ASHRAE Fundamentals 2019; coerente con ASME B31.3 tabella C-1.
+const EXP_F=[-30,-20,-10,0,10,20,32,40,50,60,70,80,90,100,120,140,160,180,200,212,220,240,260,280,300,320,340,360,380,400,500,600,700,800,900,1000];
+const EXP={
+ cs:{name:'Acciaio al carbonio e basso legato',B:[-0.19,-0.12,-0.06,0,0.08,0.15,0.24,0.30,0.38,0.46,0.53,0.61,0.68,0.76,0.91,1.06,1.22,1.37,1.52,1.62,1.69,1.85,2.02,2.18,2.35,2.53,2.70,2.88,3.05,3.23,4.15,5.13,6.16,7.23,8.34,9.42]},
+ ss:{name:'Inox austenitico (304, 316, 321, 347)',B:[-0.30,-0.20,-0.10,0,0.11,0.22,0.36,0.45,0.56,0.67,0.78,0.90,1.01,1.12,1.35,1.57,1.79,2.02,2.24,2.38,2.48,2.71,2.94,3.17,3.40,3.64,3.88,4.11,4.35,4.59,5.80,7.03,8.29,9.59,10.91,12.27]},
+ cu:{name:'Rame',B:[-0.32,-0.21,-0.11,0,0.12,0.24,0.37,0.45,0.57,0.68,0.79,0.90,1.02,1.13,1.37,1.59,1.80,2.05,2.30,2.43,2.52,2.76,2.99,3.22,3.46,3.70,3.94,4.18,4.42,4.87,5.91,7.18,8.47,9.79,11.16,12.54]}
+};
+// Allungamento in mm/m tra 0 °F e T (°C); null fuori tabella.
+function expAt(id,T){const F=T*1.8+32,B=EXP[id].B;if(F<EXP_F[0]-1e-9||F>EXP_F[EXP_F.length-1]+1e-9)return null;for(let i=1;i<EXP_F.length;i++)if(F<=EXP_F[i]+1e-9)return (B[i-1]+(B[i]-B[i-1])*(F-EXP_F[i-1])/(EXP_F[i]-EXP_F[i-1]))*25.4/30.48;return null;}
+function expansion(id,L,T1,T2){const a=expAt(id,T1),b=expAt(id,T2);if(a==null||b==null)return null;const d=(b-a)*L;return {dL:d,perM:b-a,alpha:Math.abs(T2-T1)>1e-9?(b-a)/1000/(T2-T1):NaN};}
 const TMIN=-29;
 // Pressione massima (bar g) alla temperatura T (°C) per la classe di indice c: interpolazione lineare ammessa dalla norma.
 function pmax(g,c,T){
@@ -96,5 +136,5 @@ function pipe(nps,std,sch,rho){
  const D=r[2],t=e[1],d=D-2*t,A=Math.PI/4*d*d/1e6;
  return {nps,dn:r[1],D,Din:r[3],t,d,A,vol:A*1000,mass:Math.PI*(D-t)*t*rho/1e6,surf:Math.PI*D/1000};
 }
-const api={EN,EN_T,MATERIALS,schedules,dims,PIPES,CLASSES,GROUPS,ORDER,TMIN,pmax,tmax,pipe};
+const api={STRESS,allow,yCoef,thickness,pAllow,EXP,expansion,EN,EN_T,MATERIALS,schedules,dims,PIPES,CLASSES,GROUPS,ORDER,TMIN,pmax,tmax,pipe};
 if(typeof module!=='undefined')module.exports=api;else window.aiutoPipe=api;

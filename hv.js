@@ -113,6 +113,19 @@ function wobbe(rows,basis,tc,tv){
 }
 // Fattore di compressibilità a 15 °C e 1 atm; missing = componenti senza fattore tabulato.
 function z15(rows,mol){const tot=mol.reduce((a,b)=>a+b,0);let s=0;const missing=[];rows.forEach((r,i)=>{const f=S15[r.f.name];if(f===undefined)missing.push(r.f.name);else s+=mol[i]/tot*f;});return {Z:1-s*s,missing};}
-const api={AIRC,S15,ZAIR15,z15,S0,ZAIR0,zmix,wobbe,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
+// Acqua nel gas naturale: correlazione di Bukacek (1955), W in lb/MMscf = 47484·pv/P + B, log B = −3083,87/(T + 459,6) + 6,69449; T in °F, P e pv in psia.
+// pv: tensione di vapore dell'acqua liquida (IAPWS-IF97; sotto 0 °C acqua sottoraffreddata, Hyland e Wexler).
+function pvWater(t){
+ const T=t+273.15;
+ if(T<273.16)return Math.exp(-5.8002206e3/T+1.3914993-4.8640239e-2*T+4.1764768e-5*T*T-1.4452093e-8*T**3+6.5459673*Math.log(T))/1000;
+ const N=[1167.0521452767,-724213.16703206,-17.073846940092,12020.82470247,-3232555.0322333,14.91510861353,-4823.2657361591,405113.40542057,-.23855557567849,650.17534844798];
+ const q=T+N[8]/(T-N[9]),a=q*q+N[0]*q+N[1],b=N[2]*q*q+N[3]*q+N[4],c=N[5]*q*q+N[6]*q+N[7];return 1000*(2*c/(-b+Math.sqrt(b*b-4*a*c)))**4;
+}
+// mg per Sm³ (15 °C, 1,01325 bar) di 1 lb/MMscf (60 °F, 14,696 psia).
+const PSI=6.894757293;
+const MG_PER_LBMM=453592.37/(28316.846592*288.15/288.7056);
+function waterContent(t,pBar){const tF=t*1.8+32,P=pBar*100/PSI,pv=pvWater(t)/PSI,B=10**(-3083.87/(tF+459.6)+6.69449);return (47484*pv/P+B)*MG_PER_LBMM;}
+function waterDew(w,pBar){let a=-60,b=150;if(waterContent(a,pBar)>w)return null;for(let i=0;i<80;i++){const m=(a+b)/2;if(waterContent(m,pBar)>w)b=m;else a=m;}return (a+b)/2;}
+const api={pvWater,waterContent,waterDew,MG_PER_LBMM,AIRC,S15,ZAIR15,z15,S0,ZAIR0,zmix,wobbe,AIRM,MM,NO2,atoms,gasAtoms,solidAtoms,combustion,o2correct,FUELS,INERT,VAP,AIR,find,lower,mixture,channiwala,gap,V,WATER,HW};
 if(node)module.exports=api;else root.aiutoHV=api;
 })(globalThis);

@@ -125,12 +125,67 @@ function chart(g,T,Pb){
  $('r-chart').innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating pressione-temperatura delle classi ASME B16.5, gruppo ${g}">${s}${tx(L-8,top-12,'bar g','ts-axis')}</svg><p class="muted">Curve: pressione massima di ogni classe (bar g, scala logaritmica) in funzione della temperatura. ${best>=0?'In blu la classe minima; punto rosa: condizione di progetto.':T!==null||Pb!==null?'Linee rosa: i valori inseriti.':''}</p>`;
 }
 
-const RUN={tubo:runTubo,rating:runRating};
+/* 7.3 Spessore minimo, ASME B31.3 */
+const EOPT=[['1','1,00 · senza saldatura, EFW con RT 100%'],['0.95','0,95 · EFW doppia saldatura, RT a campione'],['0.9','0,90 · EFW con RT a campione'],['0.85','0,85 · ERW'],['0.8','0,80 · EFW senza RT'],['0.6','0,60 · saldatura di testa in forno (A53 F)']];
+$('s-spess').innerHTML=`<section class="panel"><h2>Spessore minimo · ASME B31.3</h2><form autocomplete="off"><div class="mix-top">
+<label id="b-nps-box">Diametro nominale<select id="b-nps" data-mem>${options(P.PIPES.map(r=>[r[0],`${npsName(r[0])} · DN ${r[1]} · DE ${fix(r[2],1)} mm`]),pick('b-nps',P.PIPES.map(r=>r[0]),2))}</select></label>
+${select('b-mat','Materiale',[...Object.entries(P.STRESS).map(([k,m])=>[k,m.name]),['man','Altro: inserisco S']],'a106')}
+<div class="field qty" id="b-s-box"><label for="b-s"><span class="field-name"><span class="name">Tensione ammissibile S</span></span></label><div class="qty-row"><input id="b-s" inputmode="decimal" aria-describedby="b-s-msg" value="${esc(mem['b-s']??'')}"><span class="unit-tag">MPa</span></div><small class="msg" id="b-s-msg" hidden></small></div>
+${qty('b-p','Pressione di progetto',PU.map(u=>u[0]),'barg','',false)}${qty('b-t','Temperatura di progetto',TU.map(u=>u[0]),'°C','',false)}
+${select('b-e','Efficienza del giunto E',EOPT,'1')}
+<div class="field qty" id="b-c-box"><label for="b-c"><span class="field-name"><span class="name">Sovraspessore c <i>corrosione, filettatura</i></span></span></label><div class="qty-row"><input id="b-c" inputmode="decimal" aria-describedby="b-c-msg" value="${esc(mem['b-c']??'0')}"><span class="unit-tag">mm</span></div><small class="msg" id="b-c-msg" hidden></small></div>
+${select('b-tol','Tolleranza di fabbricazione',[['12.5','−12,5% · tubi A106, A312, API 5L'],['0','Nessuna']],'12.5')}</div>
+<div id="b-out" aria-live="polite"></div></form></section>`;
+function runSpess(){
+ const mat=$('b-mat').value,man=mat==='man',r=P.PIPES.find(x=>x[0]===Number($('b-nps').value)),D=r[2];
+ $('b-s-box').hidden=!man;
+ const pu=PU.find(u=>u[0]===$('b-p-u').value),tu=TU.find(u=>u[0]===$('b-t-u').value);
+ const pv=num('b-p',v=>v<=0?'Serve una pressione maggiore di zero.':''),tv=num('b-t',v=>tu[1](v)<-200||tu[1](v)>900?'Fuori campo.':'');
+ const cv=num('b-c',v=>v<0||v>20?'Serve un valore tra 0 e 20 mm.':''),sv=man?num('b-s',v=>v<=0?'Deve essere maggiore di zero.':''):0;save();
+ const out=$('b-out');
+ if([pv,tv,cv,sv].some(x=>Number.isNaN(x))){out.innerHTML='<p class="muted">Correggi i campi in rosso.</p>';return;}
+ if(pv==null||tv==null||(man&&sv==null)){out.innerHTML='<p class="muted">Inserisci pressione e temperatura di progetto'+(man?' e la tensione S':'')+'.</p>';return;}
+ const T=tu[1](tv),Pm=pv*pu[1]/10,c=cv||0,E=Number($('b-e').value),W=1,tol=Number($('b-tol').value)/100;
+ const S=man?sv:P.allow(mat,T),kind=man?'o':P.STRESS[mat].kind;
+ if(S==null){const m=P.STRESS[mat];out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(m.name)}: la tabella inserita arriva a ${fix((m.F[m.F.length-1]-32)/1.8,0)} °C.</b> Scegli “Altro: inserisco S” con il valore della B31.3.</div>`;return;}
+ const Y=P.yCoef(kind,T),t=P.thickness(Pm,D,S,E,W,Y),tm=t+c,tn=tm/(1-tol);
+ const sch=P.schedules(r[0]).filter(x=>kind!=='f'||!/S$/.test(x[0])),ok=sch.find(x=>x[1]*(1-tol)-c>=t-1e-9);
+ const notes=[];if(t>=D/6)notes.push('t ≥ D/6: la formula semplice non basta, la B31.3 chiede una verifica speciale (304.1.2 b).');
+ if(T>510)notes.push('Sopra 510 °C il fattore W può essere minore di 1 per i tubi saldati (tabella 302.3.5): qui W = 1.');
+ if(mat==='a106'&&T>427)notes.push('Acciaio al carbonio sopra 427 °C: rischio di grafitizzazione nell’uso prolungato.');
+ if((mat==='s31803'||mat==='s32750')&&T>315)notes.push('Duplex: non oltre 315 °C.');
+ out.innerHTML=`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?`✓ Schedule minimo: ${esc(ok[0])}`:'✗ Nessuno schedule basta'}</b>${ok?` · ${fix(ok[1],2)} mm per ${npsName(r[0])}.`:` per ${npsName(r[0])}.`}</div>`
+ +`<div class="hv-cards">${card('Spessore di pressione · t',fix(t,2),'mm')}${card('Spessore nominale minimo',fix(tn,2),'mm',`t + c${tol?' e tolleranza':''}`)}</div>`
+ +list([['Tensione ammissibile S',fmt(S,4),'MPa'],['Coefficiente Y',fix(Y,2),''],['Efficienza E · fattore W',`${fix(E,2)} · ${fix(W,2)}`,''],['Spessore minimo t + c',fix(tm,2),'mm']])
+ +`<table class="units plain hv sch"><thead><tr><th scope="col">Schedule</th><th scope="col">s, mm</th><th scope="col">P max, ${pu[0]}</th><th scope="col">Esito</th></tr></thead><tbody>${sch.map(([s,ts])=>{const pa=P.pAllow(ts*(1-tol)-c,D,S,E,W,Y)*10/pu[1],good=pa>=pv-1e-9;return `<tr${ok&&s===ok[0]?' class="sel"':''}><th scope="row">${esc(s)}</th><td>${fix(ts,2)}</td><td>${fmt(pa,4)}</td><td>${good?'✓':'✗'}</td></tr>`;}).join('')}</tbody></table>`
+ +notes.map(n=>`<p class="muted">${n}</p>`).join('')+`<p class="muted">t = P·D / 2(S·E·W + P·Y), con P = ${fmt(Pm,4)} MPa e D = ${fix(D,1)} mm. P max di ogni schedule con lo spessore utile s·(1 − tolleranza) − c. Pressione interna; per il vuoto serve la verifica a pressione esterna.</p>`;
+}
+
+/* 7.4 Dilatazione termica */
+$('s-dil').innerHTML=`<section class="panel"><h2>Dilatazione termica</h2><form autocomplete="off"><div class="mix-top">
+${select('d-mat','Materiale',Object.entries(P.EXP).map(([k,m])=>[k,m.name]),'cs')}
+<div class="field qty" id="d-l-box"><label for="d-l"><span class="field-name"><span class="name">Lunghezza del tratto</span></span></label><div class="qty-row"><input id="d-l" inputmode="decimal" aria-describedby="d-l-msg" value="${esc(mem['d-l']??'')}"><span class="unit-tag">m</span></div><small class="msg" id="d-l-msg" hidden></small></div>
+${qty('d-t1','Temperatura di montaggio',TU.map(u=>u[0]),'°C','',false)}${qty('d-t2','Temperatura di esercizio',TU.map(u=>u[0]),'°C','',false)}</div>
+<div id="d-out" aria-live="polite"></div></form></section>`;
+function runDil(){
+ const tu1=TU.find(u=>u[0]===$('d-t1-u').value),tu2=TU.find(u=>u[0]===$('d-t2-u').value);
+ const chk=tu=>v=>{const c=tu[1](v);return c<-34.5||c>538?'Serve un valore tra −34 e 538 °C.':'';};
+ const L=num('d-l',v=>v<=0?'Deve essere maggiore di zero.':''),a=num('d-t1',chk(tu1)),b=num('d-t2',chk(tu2));save();
+ const out=$('d-out');
+ if([L,a,b].some(x=>Number.isNaN(x))){out.innerHTML='<p class="muted">Correggi i campi in rosso.</p>';return;}
+ if(L==null||a==null||b==null){out.innerHTML='<p class="muted">Inserisci lunghezza e le due temperature.</p>';return;}
+ const r=P.expansion($('d-mat').value,L,tu1[1](a),tu2[1](b));
+ out.innerHTML=`<div class="hv-cards">${card(r.dL>=0?'Allungamento · ΔL':'Accorciamento · ΔL',fix(Math.abs(r.dL),1),'mm')}${card('Per metro di tubo',fix(Math.abs(r.perM),3),'mm/m')}</div>`
+ +list([['Coefficiente medio α',Number.isFinite(r.alpha)?fmt(r.alpha*1e6,4):'—','µm/(m·°C)'],['Salto di temperatura',fmt(tu2[1](b)-tu1[1](a),4),'°C']])
+ +'<p class="muted">Dilatazione libera, senza vincoli. Per la flessibilità della linea servono l’analisi degli sforzi o un compensatore.</p>';
+}
+
+const RUN={tubo:runTubo,rating:runRating,spess:runSpess,dil:runDil};
 fillNps();fillSch();fillEn();
 document.addEventListener('submit',e=>e.preventDefault());
-document.addEventListener('input',e=>{if(e.target.closest('#s-rating')&&e.target.matches('input'))runRating();if(e.target.id==='p-t')runTubo();});
+document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('input'))return;if(e.target.id==='p-t')runTubo();else if(s.id!=='s-tubo')RUN[s.id.slice(2)]();});
 document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;
  if(e.target.id==='p-nps')fillSch();if(e.target.id==='p-de')fillEn();for(const k of ['p-nps','p-sch','p-de','p-ent'])mem[k]=$(k).value;save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'tubo';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
-addEventListener('hashchange',go);go();runTubo();runRating();
+addEventListener('hashchange',go);go();runTubo();runRating();runSpess();runDil();
 })();

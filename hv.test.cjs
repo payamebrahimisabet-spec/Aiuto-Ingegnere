@@ -35,4 +35,6 @@ const g=H.gasAtoms([{f:ch4},{f:H.find('NH3')},{f:H.find('N2')}],[.9,.05,.05]);ne
  const w=H.wobbe(rows,'mol',15,15);near(w.ws,50.325,4e-4);near(w.hs,37.822,4e-4);
  // Metano puro, ISO 6976:2016: PCS reale 25/0 = 39,840 MJ/m³ (890,58/22,414/0,99762), Wobbe 53,45 circa.
  const c=H.wobbe([{f:H.find('CH4'),x:100}],'mol',25,0);near(c.Z,1-.04886**2,1e-12);near(c.hs,890.58/(H.V.normal*1000)/c.Z,1e-12);assert.ok(c.ws>53.2&&c.ws<53.6,c.ws);}
+// Bukacek: 1000 psia e 100 °F → circa 60 lb/MMscf (diagramma di McKetta e Wehe).
+near(H.waterContent(37.7778,68.94757293)/H.MG_PER_LBMM,60.4,0.01);near(H.waterDew(H.waterContent(10,50),50),10,1e-6);
 console.log('Test potere calorifico superati.');

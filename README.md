@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v0.10.3
+# Aiuto Ingegnere v1.0
 
-Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -135,7 +135,14 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 ### Modulo 07 · Tubazioni
 - **7.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
+- **7.3 Spessore minimo ASME B31.3:** t = P·D/2(SEW + PY) con S dalla tabella A-1, Y, E, sovraspessore e tolleranza; schedule minimo e pressione ammessa di ogni schedule.
+- **7.4 Dilatazione termica:** allungamento libero di un tratto tra due temperature (acciaio al carbonio, inox austenitico, rame).
 - **7.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
 
 ### Modulo 08 · Aria umida
 - Psicrometria ASHRAE 2017 (saturazione IAPWS) per calcolo richiesto: RH da T e rugiada; rugiada da T e RH; umidità specifica, bulbo umido, entalpia e umidità assoluta da T, RH e pressione, con diagramma psicrometrico e punto operativo. Pressione o altitudine.
+
+### Altre sezioni della v1.0
+- **3.2 / 4.2 Vapore di flash** (acqua e ammoniaca): frazione di flash, temperatura e portate dopo la laminazione.
+- **3.3 Miscelazione** (acqua e vapore): stato della miscela di due correnti o portata d'acqua per una temperatura finale (desurriscaldatore).
+- **6.4 Acqua nel gas naturale:** contenuto d'acqua ⇄ punto di rugiada (Bukacek), con confronto con la specifica di rete (−5 °C a 70 barg).
