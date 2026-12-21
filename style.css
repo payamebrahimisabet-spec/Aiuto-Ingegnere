@@ -92,3 +92,4 @@ table.spec tr.dim td,table.spec tr.dim th{color:var(--muted)}
 #r-chart,#a-chart{margin:0}table.spec td:last-child{white-space:nowrap}
 table.sch tbody tr{cursor:pointer}table.sch tr.sel th,table.sch tr.sel td{background:var(--tint);color:var(--accent);font-weight:750}
 .units.hv.sch th:first-child{width:24%}.units.hv.sch td{white-space:nowrap}
+.hv-cards.one{grid-template-columns:1fr}.hv-cards.one .big strong{font-size:1.8rem}

@@ -13,16 +13,25 @@ const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}"
 const field=(id,label,unit,def='')=>`<div class="field qty" id="${id}-box"><label for="${id}"><span class="field-name"><span class="name" id="${id}-name">${label}</span></span></label><div class="qty-row"><input id="${id}" inputmode="text" aria-describedby="${id}-msg" value="${esc(mem[id]??def)}"><span class="unit-tag" id="${id}-unit">${unit}</span></div><small class="msg" id="${id}-msg" hidden></small></div>`;
 const card=(l,v,u)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${u}</span></div></div>`;
 const list=rows=>`<table class="units plain"><tbody>${rows.map(([k,v,u])=>`<tr><th scope="row">${k}</th><td>${v}${u?` <small>${u}</small>`:''}</td></tr>`).join('')}</tbody></table>`;
-const KIND={rh:['Umidità relativa','%'],tw:['Temperatura di bulbo umido','°C'],td:['Temperatura di rugiada','°C'],W:['Umidità assoluta','g/kg'],h:['Entalpia','kJ/kg']};
 const PU={kPa:1,bar:100,mbar:.1,mmHg:.133322368,psia:6.89475729};
-
+// Calcolo richiesto → grandezze da inserire.
+const CALC={
+ rh:{name:'Umidità relativa (RH)',need:['t','td'],res:s=>[fix(s.rh,1),'%']},
+ td:{name:'Punto di rugiada',need:['t','rh'],res:s=>[fix(s.td,2),'°C']},
+ W:{name:'Umidità specifica (humidity ratio)',need:['t','rh','p'],res:s=>[fmt(s.W*1000,5),'g/kg aria secca']},
+ tw:{name:'Temperatura di bulbo umido',need:['t','rh','p'],res:s=>[fix(s.tw,2),'°C']},
+ h:{name:'Entalpia dell’aria umida',need:['t','rh','p'],res:s=>[fix(s.h,2),'kJ/kg aria secca']},
+ av:{name:'Umidità assoluta',need:['t','rh','p'],res:s=>[fmt(s.W/s.v*1000,5),'g/m³']}
+};
 $('s-aria').innerHTML=`<section class="panel"><h2>Aria umida</h2><form autocomplete="off"><div class="mix-top">
+${select('a-c','Calcolo richiesto',Object.entries(CALC).map(([k,c])=>[k,c.name]),'rh')}</div>
+<p class="muted" id="a-need"></p><div class="mix-top">
+${field('a-t','Temperatura (bulbo secco)','°C')}
+${field('a-rh','Umidità relativa','%')}
+${field('a-td','Punto di rugiada','°C')}
 ${select('a-pm','Pressione da',[['p','Pressione assoluta'],['z','Altitudine']],'p')}
-<div class="field qty" id="a-p-box"><label for="a-p"><span class="field-name"><span class="name" id="a-p-name">Pressione assoluta</span></span></label><div class="qty-row"><input id="a-p" inputmode="text" aria-describedby="a-p-msg" value="${esc(mem['a-p']??'101,325')}"><select id="a-p-u" data-mem aria-label="Unità">${options(Object.keys(PU),pick('a-p-u',Object.keys(PU),'kPa'))}</select></div><small class="msg" id="a-p-msg" hidden></small></div>
-${field('a-z','Altitudine sul livello del mare','m','0')}
-${field('a-t','Temperatura di bulbo secco','°C')}
-${select('a-k','Seconda grandezza',Object.entries(KIND).map(([k,[n]])=>[k,n]),'rh')}
-${field('a-v','Umidità relativa','%')}</div>
+<div class="field qty" id="a-p-box"><label for="a-p"><span class="field-name"><span class="name">Pressione assoluta</span></span></label><div class="qty-row"><input id="a-p" inputmode="text" aria-describedby="a-p-msg" value="${esc(mem['a-p']??'101,325')}"><select id="a-p-u" data-mem aria-label="Unità">${options(Object.keys(PU),pick('a-p-u',Object.keys(PU),'kPa'))}</select></div><small class="msg" id="a-p-msg" hidden></small></div>
+${field('a-z','Altitudine sul livello del mare','m','0')}</div>
 <div id="a-out" aria-live="polite"></div></form></section>
 <section class="panel moody-panel"><h2>Diagramma psicrometrico</h2><figure id="a-chart"></figure></section>`;
 function num(id,check){
@@ -30,20 +39,26 @@ function num(id,check){
  if(!t)return null;const v=parse(t),e=Number.isFinite(v)?check(v):'Non è un numero.';
  if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;return NaN;}return v;
 }
+const LAB={t:'temperatura',rh:'umidità relativa',td:'punto di rugiada',p:'pressione'};
 function run(){
- const byZ=$('a-pm').value==='z',k=$('a-k').value;$('a-p-box').hidden=byZ;$('a-z-box').hidden=!byZ;
- $('a-v-name').textContent=KIND[k][0];$('a-v-unit').textContent=KIND[k][1];
- const p=byZ?(z=>z==null||Number.isNaN(z)?z:A.altitude(z))(num('a-z',z=>z<-500||z>10000?'Serve un’altitudine tra −500 e 10 000 m.':'')):(v=>v==null||Number.isNaN(v)?v:v*PU[$('a-p-u').value])(num('a-p',v=>v*PU[$('a-p-u').value]<10||v*PU[$('a-p-u').value]>1000?'Serve una pressione tra 10 e 1000 kPa.':''));
+ const c=CALC[$('a-c').value],need=c.need,usesP=need.includes('p'),byZ=$('a-pm').value==='z';
+ $('a-t-box').hidden=false;$('a-rh-box').hidden=!need.includes('rh');$('a-td-box').hidden=!need.includes('td');
+ $('a-pm-box').hidden=!usesP;$('a-p-box').hidden=!usesP||byZ;$('a-z-box').hidden=!usesP||!byZ;
+ $('a-need').textContent='Servono: '+need.map(k=>LAB[k]).join(', ')+'.';
+ let p=101.325;
+ if(usesP){const v=byZ?num('a-z',z=>z<-500||z>10000?'Serve un’altitudine tra −500 e 10 000 m.':''):num('a-p',v=>v*PU[$('a-p-u').value]<10||v*PU[$('a-p-u').value]>1000?'Serve una pressione tra 10 e 1000 kPa.':'');
+  p=v==null||Number.isNaN(v)?v:byZ?A.altitude(v):v*PU[$('a-p-u').value];}
  const t=num('a-t',v=>v<-60||v>150?'Serve una temperatura tra −60 e 150 °C.':'');
- const v=num('a-v',x=>k==='rh'&&(x<0||x>100)?'Serve un valore da 0 a 100%.':k==='W'&&x<0?'Non può essere negativa.':(k==='tw'||k==='td')&&Number.isFinite(t)&&t!==null&&x>t+1e-9?'Non può superare il bulbo secco.':'');
+ const rh=need.includes('rh')?num('a-rh',x=>x<0||x>100?'Serve un valore da 0 a 100%.':''):0;
+ const td=need.includes('td')?num('a-td',x=>Number.isFinite(t)&&t!==null&&x>t+1e-9?'Non può superare la temperatura.':x<-90?'Troppo bassa.':''):0;
  save();
- if([p,t,v].some(x=>Number.isNaN(x))){$('a-out').innerHTML='<p class="muted">Correggi i campi in rosso.</p>';chart(p>0?p:101.325,null);return;}
- if(p==null||t==null||v==null){$('a-out').innerHTML='<p class="muted">Inserisci temperatura e seconda grandezza.</p>';chart(p>0?p:101.325,null);return;}
- const s=A.state(p,t,k,k==='W'?v/1000:v);
- if(s.err){$('a-out').innerHTML=`<div class="spec-verdict bad"><b>✗ ${s.err==='sat'?`Oltre la saturazione: a ${fix(t,1)} °C l’aria contiene al massimo ${fmt(s.Wsat*1000,4)} g/kg.`:'Con questi valori l’umidità risulta negativa.'}</b></div>`;chart(p,null);return;}
- $('a-out').innerHTML=`<div class="hv-cards">${card('Umidità relativa',fix(s.rh,1),'%')}${card('Umidità assoluta · x',fix(s.W*1000,2),'g/kg')}${card('Bulbo umido',fix(s.tw,2),'°C')}${card('Rugiada',fix(s.td,2),'°C')}${card('Entalpia',fix(s.h,2),'kJ/kg')}${card('Volume specifico',fix(s.v,4),'m³/kg')}</div>`
- +list([['Densità dell’aria umida',fmt(s.rho,5),'kg/m³'],['Pressione parziale del vapore',fmt(s.pw,4),'kPa'],['Pressione di saturazione',fmt(s.ps,5),'kPa'],['Grado di saturazione',fix(s.mu*100,1),'%'],['Umidità a saturazione',fmt(s.Wsat*1000,4),'g/kg'],['Pressione totale',fmt(p,6),'kPa']])
- +'<p class="muted">Entalpia e volume per kg di aria secca. Rugiada sotto 0 °C: brina, sul ghiaccio.</p>';
+ const vals=[p,t,rh,td];
+ if(vals.some(x=>Number.isNaN(x))){$('a-out').innerHTML='<p class="muted">Correggi i campi in rosso.</p>';chart(p>0?p:101.325,null);return;}
+ if(vals.some(x=>x==null)){$('a-out').innerHTML='<p class="muted">Inserisci i dati richiesti.</p>';chart(p>0?p:101.325,null);return;}
+ const s=need.includes('td')?A.state(p,t,'td',td):A.state(p,t,'rh',rh);
+ if(s.err){$('a-out').innerHTML=`<div class="spec-verdict bad"><b>✗ ${s.err==='sat'?`Oltre la saturazione a ${fix(t,1)} °C.`:'Valori non coerenti.'}</b></div>`;chart(p,null);return;}
+ const [v,u]=c.res(s);
+ $('a-out').innerHTML=`<div class="hv-cards one">${card(c.name,v,u)}</div>`+(usesP?'':'<p class="muted">Non dipende dalla pressione: diagramma a 101,325 kPa.</p>');
  chart(p,s);
 }
 function chart(p,s){
@@ -78,6 +93,6 @@ function chart(p,s){
 }
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.matches('input'))run();});
-document.addEventListener('change',e=>{if(!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;if(e.target.id==='a-k'){$('a-v').value='';}save();run();});
+document.addEventListener('change',e=>{if(!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;save();run();});
 run();
 })();
