@@ -25,8 +25,7 @@ const W={'mg/Sm³':k(1),'mg/Nm³':k(273.15/288.15),'lb/MMscf':k(453592.37/(28316
 const G=m=>({'kmol/h':k(1),'Nm³/h':k(1/MOL),'Sm³/h':k(273.15/288.15/MOL),...(m>0?{'kg/h':k(1/m)}:{})});
 const SEL={'q-p1-u':P,'q-p2-u':P,'m1-p-u':P,'m2-p-u':P,'mx-p-u':P,'q-m-u':M,'q-q-u':Q,'q-tu':[T,'q-t1','q-t2'],'mx-tu':[T,'m1-t','m2-t','mx-t'],'mx-mu':[M,'m1-m','m2-m'],
  'r-p-u':P,'b-p-u':P,'r-t-u':T,'b-t-u':T,'d-t1-u':T,'d-t2-u':T,'a-p-u':P,'w-p-u':P,'w-w-u':W,'c-nox-u':{'mg/Nm³':k(1),ppmv:k(46.0055/22.414)},'l-v-u':H,'l-q-u':M,'g-q-u':G,'x-tot-u':G};
-const old={},exact=new WeakMap();
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
+const {parse}=aiutoNum,old={},exact=new WeakMap();
 for(const id in SEL)if($(id))old[id]=$(id).value;
 // In fase di cattura: la conversione avviene prima che la pagina legga i campi.
 document.addEventListener('change',e=>{

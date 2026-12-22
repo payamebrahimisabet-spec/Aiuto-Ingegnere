@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),P=require('./pipe.js');
 const near=(a,b,r)=>assert.ok(Math.abs(a-b)<=r*Math.abs(b),`${a} ≠ ${b}`);
-// B36.10M: 2" sch 40 → 60,3 × 3,91, 5,44 kg/m; 6" sch 80 → 168,3 × 10,97, 42,56 kg/m; 24" STD → 609,6 × 9,53.
+// B36.10M: 2" sch 40 → 60,3 × 3,91, 5,44 kg/m; 6" sch 80 → 168,3 × 10,97, 42,56 kg/m; 24" STD → 610 × 9,53, 141,12 kg/m.
 let r=P.pipe(2,'cs','40',7850);near(r.D,60.3,1e-9);near(r.t,3.91,1e-9);near(r.mass,5.44,2e-3);
 r=P.pipe(6,'cs','80',7850);near(r.d,146.36,1e-6);near(r.mass,42.56,2e-3);
-r=P.pipe(24,'cs','STD',7850);near(r.D,609.6,1e-9);near(r.t,9.53,1e-9);
+r=P.pipe(24,'cs','STD',7850);near(r.D,610,1e-9);near(r.t,9.53,1e-9);near(r.mass,141.12,2e-4);
 assert.equal(P.pipe(2,'ss','40S',7930).t,3.91);assert.equal(P.pipe(2,'ss','160',7930),null);
 // B16.5 gruppo 1.1: tabella e interpolazione; classe 150 a 120 °C = 17,7 − 0,4·1,9 = 16,94.
 near(P.pmax('1.1',0,20),19.6,1e-12);near(P.pmax('1.1',0,120),16.94,1e-9);assert.equal(P.pmax('1.1',0,600),null);near(P.pmax('1.1',0,-40),19.6,1e-12);

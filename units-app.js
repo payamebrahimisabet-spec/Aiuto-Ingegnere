@@ -2,7 +2,7 @@
 'use strict';
 const U=aiutoUnits,C=U.categories,$=id=>document.getElementById(id),KEY='aiuto-unita';
 const cat=$('cat'),from=$('from'),to=$('to'),value=$('value'),search=$('search'),format=$('format'),digits=$('digits'),patm=$('patm');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc,parse}=aiutoNum;
 let st={cat:'pressure',pairs:{},recent:[],text:'1',format:'auto',digits:6};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&C[o.cat])st={...st,...o,recent:(o.recent||[]).filter(x=>C[x])};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch{}};
@@ -23,14 +23,6 @@ function show(n,mode=st.format,d=st.digits){
   else s=new Intl.NumberFormat('it-IT',{maximumSignificantDigits:p,useGrouping:false}).format(n);
  }
  return s.replace('-','−');
-}
-// Accetta 1234,5 · 1234.5 · 1.234,5 · 1,2e3
-function parse(t){
- let s=t.trim().replace('−','-').replace(/\s/g,'');
- if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;
- if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s)||/^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,'');
- s=s.replace(',','.');
- return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
 function options(el,list,selected){el.innerHTML=list.map(n=>`<option${n===selected?' selected':''}>${esc(n)}</option>`).join('');}
 function fillCategories(){

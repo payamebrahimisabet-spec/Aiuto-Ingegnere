@@ -127,6 +127,7 @@ footer{padding:14px 0 calc(24px + env(safe-area-inset-bottom));font-size:1rem;di
 table:has(thead th:nth-child(3)) :is(thead,tbody,tfoot) :is(th,td):not(:first-child){text-align:center}
 table:has(thead th:nth-child(3)) td input,.lim-grid input,.grid2 input,.grid2 label,.lim-grid>:not(:first-child):not(label){text-align:center}.mix td input:not([type=checkbox]){display:block;margin:0 auto}
 .mix.reg :is(th,td):first-child{width:2.6rem;text-align:center}
+#s-reg .mix-actions button{padding-inline:14px}
 .mix.el :is(th,td):not(:first-child),.mix.el td input{text-align:center}.mix tfoot :is(th,td){vertical-align:baseline}table.spec td:nth-child(2){white-space:nowrap}
 /* Computer e schermi grandi: stessa disposizione, tutto più grande in proporzione. Il telefono non cambia. */
 @media(min-width:1000px){.wrap{zoom:1.1}.home .wrap{zoom:1.15}.home .wrap{width:min(820px,calc(100% - 40px))}.top .wrap{gap:18px;min-height:84px;padding-top:8px}.top img{width:72px;height:72px;border-radius:15px}.home .top img{width:92px;height:92px;border-radius:19px}.top h1{font-size:2.2rem}.home h1{font-size:2.7rem}.home .tile{min-height:84px}.home .tile svg{width:42px;height:42px}}

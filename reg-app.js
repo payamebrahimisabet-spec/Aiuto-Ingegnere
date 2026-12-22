@@ -2,12 +2,11 @@
 'use strict';
 // 5.7 Regressione: tabella x, y → curva scelta, coefficienti, bontà e grafico.
 const R=aiutoReg,$=id=>document.getElementById(id),KEY='aiuto-reg';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc,parse}=aiutoNum;
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)return '0';const a=Math.abs(n);if(a>=1e7||a<1e-4){const [m,e]=n.toExponential(d-1).split('e');return m.replace('.',',').replace('-','−')+'·10'+[...String(Number(e))].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]??'⁻').join('');}return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`).join('');
 // Le interpolazioni (lineare a tratti, spline) non sono proposte: per interpolare c'è la 6.6.
 const ids=Object.keys(R.MODELS).filter(k=>!R.MODELS[k].interp);
@@ -15,7 +14,7 @@ $('s-reg').innerHTML=`<section class="panel"><h2>Regressione e curve</h2><form a
 <p class="muted">Inserisci i punti (anche incollando due colonne da Excel), scegli il tipo di curva e leggi equazione, coefficienti e qualità dell’adattamento.</p>
 <div class="mix-top"><label>Nome di x <input id="rg-xn" value="${esc(mem.xn??'x')}" autocapitalize="off"></label><label>Nome di y <input id="rg-yn" value="${esc(mem.yn??'y')}" autocapitalize="off"></label></div>
 <div class="table-scroll"><table class="mix reg"><thead><tr><th scope="col">#</th><th scope="col" id="rg-hx">x</th><th scope="col" id="rg-hy">y</th><th scope="col"></th></tr></thead><tbody id="rg-rows"></tbody></table></div>
-<div class="mix-actions"><button type="button" id="rg-add">+ Aggiungi riga</button><button type="button" id="rg-clear" class="ghost">Svuota</button></div>
+<div class="mix-actions"><button type="button" id="rg-add">+ Aggiungi riga</button><button type="button" id="rg-sign" class="ghost" aria-label="Cambia segno al valore selezionato">±</button><button type="button" id="rg-clear" class="ghost">Svuota</button></div>
 <div class="mix-top"><label>Tipo di curva<select id="rg-model">${options(ids.map(k=>[k,R.MODELS[k].name]),ids.includes(mem.model)?mem.model:'lin')}</select></label>
 <label>Scala di y<select id="rg-tr">${options([['none','Lineare · y'],['log10','Logaritmica · log₁₀(y)'],['ln','Logaritmica · ln(y)']],mem.tr||'none')}</select></label></div>
 <div class="reg-form"><span>Forma dell’equazione</span><b id="rg-form"></b><small id="rg-trnote"></small></div>
@@ -31,6 +30,10 @@ function addRow(x='',y='',focus){
 const renumber=()=>[...$('rg-rows').children].forEach((r,i)=>r.querySelector('.num').textContent=i+1);
 (Array.isArray(mem.pts)?mem.pts.filter(Array.isArray):[]).forEach(([x,y])=>addRow(x,y));while($('rg-rows').children.length<5)addRow();
 $('rg-add').addEventListener('click',()=>{addRow('','',true);});
+// Il tastierino dell'iPhone non ha il segno meno: ± lo mette o lo toglie nell'ultima casella toccata.
+let lastCell=null;$('s-reg').addEventListener('focusin',e=>{if(e.target.matches('[data-k],#rg-px,#rg-py'))lastCell=e.target;});
+$('rg-sign').addEventListener('pointerdown',e=>e.preventDefault());
+$('rg-sign').addEventListener('click',()=>{const c=lastCell?.isConnected?lastCell:$('rg-rows').querySelector('input'),t=c.value.trim();c.value=/^[-−]/.test(t)?t.slice(1):'-'+t;c.focus();run();});
 $('rg-clear').addEventListener('click',()=>{$('rg-rows').innerHTML='';for(let i=0;i<5;i++)addRow();run();});
 $('rg-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('rg-rows').children.length)addRow();renumber();run();});
 $('rg-rows').addEventListener('paste',e=>{
@@ -66,6 +69,7 @@ function run(){
  out.innerHTML=(r.coef.length?`<div class="hv-cards reg-coef">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,Math.max(7,nd))}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
  +(M.interp?'<p class="muted">La curva passa esattamente per tutti i punti: è un’interpolazione, non una regressione.</p>':`<table class="units plain"><tbody><tr><th scope="row">R²</th><td>${fmt(s.r2,6)}</td></tr>${Number.isFinite(s.adj)?`<tr><th scope="row">R² corretto</th><td>${fmt(s.adj,6)}</td></tr>`:''}<tr><th scope="row">Scarto quadratico medio</th><td>${fmt(s.rmse,4)}</td></tr><tr><th scope="row">Scarto massimo</th><td>${fmt(s.maxe,4)}${s.maxr?` <small>(${fmt(s.maxr*100,3)}%)</small>`:''}</td></tr></tbody></table>`)
  +(['exp','pow','arr'].includes(id)?`<p class="muted">Adattata sui logaritmi di y (linearizzazione): pesa allo stesso modo gli errori relativi.${tr!=='none'?' È la stessa curva della scala lineare, scritta in forma logaritmica.':''}</p>`:id==='ant'?`<p class="muted">Adattata su ${tr==='ln'?'ln':'log₁₀'}(y): x nelle unità che hai inserito (per Antoine di solito °C), y nelle tue unità di pressione.</p>`:tr!=='none'&&!M.interp?'<p class="muted">R² e scarti sono calcolati sui valori di y, non sul logaritmo.</p>':'')
+ +(Number.isNaN(s.r2)?'<p class="muted">I valori di y sono tutti uguali: R² non è definito e nessuna curva dice più di una costante.</p>':'')
  +(M.deg&&pts.length<=M.deg+1?'<p class="muted">Con tanti coefficienti quanti punti la curva li attraversa tutti: R² = 1 non indica una buona previsione.</p>':'')
  +(nd>7?`<p class="muted">Servono ${nd} cifre per coefficiente: con meno, l’equazione ricopiata si scosta di oltre lo 0,01% dalla curva. Usa “Copia coefficienti”.</p>`:'')
  +(r.coef.length?`<button type="button" class="ghost" id="rg-copy">Copia coefficienti</button>`:'');
@@ -91,7 +95,7 @@ function equation0(id,c){
 function cmp(xs,ys,sel){
  const el=$('rg-cmp');if(xs.length<3){el.innerHTML='';return;}
  const tr=$('rg-tr').value,rows=ids.filter(k=>!R.MODELS[k].interp&&R.MODELS[k].need<xs.length).map(k=>{const r=R.fit(k,xs,ys,tr);return r.err?null:[k,r.stats];}).filter(Boolean);
- if(!rows.length){el.innerHTML='';return;}
+ if(!rows.length||rows.every(r=>Number.isNaN(r[1].r2))){el.innerHTML='';return;}
  // A parità (entro 0,0005) vince la curva con meno coefficienti.
  const sc=s=>Number.isFinite(s.adj)?s.adj:s.r2;rows.sort((p,q)=>sc(q[1])-sc(p[1]));
  const top=sc(rows[0][1]),best=rows.filter(r=>sc(r[1])>=top-5e-4).sort((p,q)=>R.MODELS[p[0]].need-R.MODELS[q[0]].need)[0],[k,s]=best;

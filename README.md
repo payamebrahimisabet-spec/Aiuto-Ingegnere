@@ -1,4 +1,4 @@
-# Farnsworth v1.5.3
+# Farnsworth v1.5.4
 
 Indice dei moduli: `index.html`, con ricerca (`menu.js`) e ultimi calcoli. Modulo 01 (`unita.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`co2.html`): proprietà della CO₂. Modulo 06 (`calcoli.html`): calcoli vari. Modulo 07 (`potere.html`): potere calorifico. Modulo 08 (`tubi.html`): tubazioni. Modulo 09 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -70,7 +70,7 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 ## Modulo 01 · Unità di misura
 
-44 grandezze e 487 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
+44 grandezze e 492 unità, con ricerca per nome o per unità, tabella completa, formato dei numeri e copia. `units.js` contiene i fattori, costruiti dalle definizioni esatte (pollice, libbra, g standard, caloria e Btu IT); `units-app.js` l'interfaccia; `units.test.cjs` andata e ritorno su tutte le coppie e valori noti.
 
 ## Modulo 04 · Ammoniaca
 
@@ -136,7 +136,7 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 ## Struttura
 
-`geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
+`geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili. `num.js` è l'unico punto in cui si leggono i numeri scritti dall'utente (virgola, punto, migliaia, segno meno) e si rende sicuro il testo: tutti i moduli lo caricano per primo.
 
 ### Modulo 05 · CO₂
 - Proprietà della CO₂ pura (R744) con l'equazione di stato di Span e Wagner (1996), viscosità Laesecke-Muzny (2017), conduttività Huber (2016), tensione superficiale Mulero (2012); riferimento IIR; avviso per il solido (linee di fusione e sublimazione) e per la neve carbonica sotto 5,18 bar. Sezioni 5.1 Proprietà e 5.2 Calcolo PQ / TQ come per l'ammoniaca.

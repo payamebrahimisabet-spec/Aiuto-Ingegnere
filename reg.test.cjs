@@ -29,3 +29,5 @@ assert.ok(R.fit('exp',[1e6,1e6+1e-7,1e6+2e-7],[1,2,3]).err);
 assert.equal(R.solveAll(x=>x*x,4,-3,3).length,2);
 assert.equal(R.solveAll(x=>1/x,.013,-3,3.01).length,0);
 console.log('Test regressione superati.');
+// y costante: nessuna pendenza fittizia e R² non definito.
+{const R=require('./reg.js'),r=R.fit('lin',[1,2,3,4],[5,5,5,5]);require('node:assert/strict').ok(r.coef[1][1]===0&&Number.isNaN(r.stats.r2)&&Math.abs(r.coef[0][1]-5)<1e-12);}

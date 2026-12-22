@@ -10,11 +10,11 @@ const METRES={m:1,mm:0.001,ft:0.3048,in:0.0254};
 const saved=new Map();
 let previousUnit=unit.value;
 // In mm "1.500" è quasi sempre 1500 scritto con il separatore delle migliaia: non va letto come 1,5 mm.
-const ambiguous=(s,u)=>u==='mm'&&/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s);
+const ambiguous=(s,u)=>u==='mm'&&aiutoNum.ambiguous(s);
 function number(el,u=unit.value){
- const raw=el.value.trim(), s=(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(raw)?raw.replace(/\./g,''):raw).replace(',','.');
- if(ambiguous(raw,u))return NaN;
- return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
+ const raw=el.value.trim();
+ // In m, ft e in "1.500" è 1,5: un recipiente da 1500 m non esiste.
+ return aiutoNum.ambiguous(raw)&&!ambiguous(raw,u)?Number(raw):aiutoNum.parse(raw);
 }
 const factor=()=>METRES[unit.value];
 // Valore in metri. Dopo un cambio di unità usa il valore esatto, non il testo arrotondato.

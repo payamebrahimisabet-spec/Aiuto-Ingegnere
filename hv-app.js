@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const H=aiutoHV,$=id=>document.getElementById(id),KEY='aiuto-lhv';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc}=aiutoNum,parse=t=>aiutoNum.parse(t.replace('%',''));
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=5){
@@ -9,7 +9,6 @@ function fmt(n,d=5){
  if(a<1e-4||a>=1e9){const [m,e]=n.toExponential(d-1).split('e');return `${String(Number(m)).replace('.',',')}·10${[...String(Number(e))].map(c=>SUP[c]).join('')}`;}
  return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');
 }
-function parse(t){let s=t.trim().replace(/\s/g,'').replace('%','');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`;}).join('');
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-mem>${options(l,l.some(o=>(Array.isArray(o)?o[0]:o)===mem[id])?mem[id]:def)}</select></label>`;
 const pretty=f=>f.replace(/\d+/g,m=>[...m].map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join(''));
@@ -58,7 +57,7 @@ function spec(){
  }
  // Sempre a 15 °C di combustione, come richiesto dalla specifica, qualunque sia la scelta sopra.
  const m=H.mixture(G.rows,$('g-basis').value,15),{Z,missing}=H.z15(G.rows,m.mol),pcs=m.hhv/H.V.standard/1000/Z,d=m.rel*H.ZAIR15/Z,val={PCS:pcs,W:pcs/Math.sqrt(d),d};
- const tot=m.mol.reduce((s,x)=>s+x,0),pct=f=>100*G.rows.reduce((s,r,i)=>s+(r.f.formula===f?m.mol[i]:0),0)/tot;
+ const tot=m.mol.reduce((s,x)=>s+x,0),pct=f=>100*G.rows.reduce((s,r,i)=>s+m.mol[i]*(r.f.formula===f?1:r.f.formula===null?H.AIRC[f]||0:0),0)/tot; // l'aria porta il suo O₂ e la sua CO₂
  const rows=[],near=[];let fail=0;
  for(const [k,l] of LIM){const [a,b]=S[k]||[];if(a==null&&b==null)continue;const v=val[k],ok=(a==null||v>=a)&&(b==null||v<=b);if(!ok)fail++;
   if(ok&&[a,b].some(x=>x!=null&&Math.abs(v-x)/x<.003))near.push(l.split(',')[0]);
@@ -229,7 +228,7 @@ const PG={bara:[1,0],barg:[1,1.01325],psia:[0.0689475729,0],psig:[0.0689475729,1
 $('s-h2o').innerHTML=`<section class="panel"><h2>Acqua nel gas naturale</h2><form autocomplete="off"><div class="mix-top">
 ${select('w-mode','Calcolo richiesto',[['w','Contenuto d’acqua dal punto di rugiada'],['td','Punto di rugiada dal contenuto d’acqua']],'w')}
 <div class="field qty"><label for="w-p"><span class="field-name"><span class="name">Pressione del gas</span></span></label><div class="qty-row"><input id="w-p" inputmode="decimal" aria-describedby="w-p-msg"><select id="w-p-u" data-mem aria-label="Unità">${options(Object.keys(PG),mem['w-p-u']||'barg')}</select></div><small class="msg" id="w-p-msg" hidden></small></div>
-<div class="field qty" id="w-t-box"><label for="w-t"><span class="field-name"><span class="name">Punto di rugiada dell’acqua</span></span></label><div class="qty-row"><input id="w-t" inputmode="decimal" aria-describedby="w-t-msg"><span class="unit-tag">°C</span></div><small class="msg" id="w-t-msg" hidden></small></div>
+<div class="field qty" id="w-t-box"><label for="w-t"><span class="field-name"><span class="name">Punto di rugiada dell’acqua</span></span></label><div class="qty-row"><input id="w-t" inputmode="text" aria-describedby="w-t-msg"><span class="unit-tag">°C</span></div><small class="msg" id="w-t-msg" hidden></small></div>
 <div class="field qty" id="w-w-box"><label for="w-w"><span class="field-name"><span class="name">Contenuto d’acqua</span></span></label><div class="qty-row"><input id="w-w" inputmode="decimal" aria-describedby="w-w-msg"><select id="w-w-u" data-mem aria-label="Unità">${options(Object.keys(WU),mem['w-w-u']||'mg/Sm³')}</select></div><small class="msg" id="w-w-msg" hidden></small></div></div>
 <div id="w-out" aria-live="polite"></div></form></section>`;
 function wnum(id,check){const el=$(id),m=$(id+'-msg'),t=el.value.trim();el.removeAttribute('aria-invalid');m.hidden=true;if(!t)return null;const v=parse(t),e=Number.isFinite(v)?check(v):'Non è un numero.';if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;return NaN;}return v;}

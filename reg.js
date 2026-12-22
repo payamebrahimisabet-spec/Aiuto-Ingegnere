@@ -22,7 +22,7 @@ const sum=a=>a.reduce((s,v)=>s+v,0);
 // Bontà dell'adattamento sui valori di y originali.
 function stats(xs,ys,f,p){
  const n=xs.length,yb=sum(ys)/n,res=xs.map((x,i)=>ys[i]-f(x)),sse=sum(res.map(r=>r*r)),sst=sum(ys.map(y=>(y-yb)**2));
- const r2=sst>0?1-sse/sst:1,adj=n-p-1>0?1-(1-r2)*(n-1)/(n-p-1):NaN;
+ const flat=sst<=1e-24*sum(ys.map(y=>y*y)),r2=flat?NaN:1-sse/sst,adj=!flat&&n-p-1>0?1-(1-r2)*(n-1)/(n-p-1):NaN;
  return {r2,adj,rmse:Math.sqrt(sse/n),maxe:Math.max(...res.map(Math.abs)),maxr:Math.max(...res.map((r,i)=>ys[i]!==0?Math.abs(r/ys[i]):0))};
 }
 const MODELS={
@@ -85,7 +85,7 @@ function fitRaw(id,xs,ys,tr='none'){
  if(new Set(xs).size<Math.min(n,M.need))return {err:'Servono valori di x diversi tra loro.'};
  const pos=a=>a.every(v=>v>0);
  let f,coef;
- if(id==='lin'||M.deg){const d=M.deg||1,c=lsq(xs.map(x=>Array.from({length:d+1},(_,j)=>x**j)),ys);if(!c)return {err:'Sistema mal condizionato: prova un grado più basso.'};f=x=>c.reduce((s,v,j)=>s+v*x**j,0);coef=c.map((v,j)=>[L[j],v]);}
+ if(id==='lin'||M.deg){const d=M.deg||1,c=lsq(xs.map(x=>Array.from({length:d+1},(_,j)=>x**j)),ys);if(!c)return {err:'Sistema mal condizionato: prova un grado più basso.'};f=x=>c.reduce((s,v,j)=>s+v*x**j,0);const top=Math.max(...ys.map(Math.abs)),xm=Math.max(...xs.map(Math.abs));c.forEach((v,j)=>{if(Math.abs(v)*xm**j<1e-13*top)c[j]=0;});coef=c.map((v,j)=>[L[j],v]);}
  else if(id==='exp'){if(!pos(ys))return {err:'Serve y > 0.'};const c=solve(xs.map(x=>[1,x]),ys.map(Math.log));f=x=>Math.exp(c[0])*Math.exp(c[1]*x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
  else if(id==='pow'){if(!pos(ys)||!pos(xs))return {err:'Servono x > 0 e y > 0.'};const c=solve(xs.map(x=>[1,Math.log(x)]),ys.map(Math.log));f=x=>Math.exp(c[0])*x**c[1];coef=[['a',Math.exp(c[0])],['b',c[1]]];}
  else if(id==='log'){if(!pos(xs))return {err:'Serve x > 0.'};const c=solve(xs.map(x=>[1,Math.log(x)]),ys);f=x=>c[0]+c[1]*Math.log(x);coef=[['a',c[0]],['b',c[1]]];}

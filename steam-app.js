@@ -75,7 +75,7 @@ function fillPressure(){
 }
 // La pressione atmosferica si scrive nell'unità scelta, sempre assoluta.
 function checkPatm(){
- const t=$('patm').value.trim().replace(',','.'),n=t===''?NaN:U().pa[2](Number(t)),ok=n>=.03&&n<=.12,m=$('patm-msg');
+ const n=U().pa[2](aiutoNum.parse($('patm').value)),ok=n>=.03&&n<=.12,m=$('patm-msg');
  if(gauge()&&!ok){$('patm').setAttribute('aria-invalid','true');m.textContent=`Valore non plausibile: da ${short(U().pa[1](.03),4)} a ${short(U().pa[1](.12),4)} ${U().pa[0]}. Resta in uso ${short(U().pa[1](patm),6)}.`;}
  else $('patm').removeAttribute('aria-invalid');
  m.hidden=!gauge()||ok;
@@ -108,10 +108,8 @@ function write(k){
  s.text=el.value;s.system=unitKey();
 }
 function parse(k,text){
- if(/^[+\-−]?[1-9]\d{0,2}\.\d{3}$/.test(text.trim()))return undefined; // 1.500: 1500 o 1,5?
- let s=text.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');
- if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return undefined;
- return k==='x'?Number(s):U()[k][2](Number(s));
+ const n=aiutoNum.parse(text);if(!Number.isFinite(n))return undefined;
+ return k==='x'?n:U()[k][2](n);
 }
 function message(k,text){const el=$('in-'+k),m=$('msg-'+k);el.setAttribute('aria-invalid','true');m.textContent=text;m.hidden=false;}
 function read(ask){

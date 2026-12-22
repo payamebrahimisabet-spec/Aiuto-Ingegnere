@@ -2,12 +2,11 @@
 'use strict';
 // Sezioni aggiuntive dei moduli 3 e 4: calcolo PQ / TQ (acqua e ammoniaca) e miscela (solo acqua).
 const F=aiutoFluid,$=id=>document.getElementById(id),WATER=document.body.dataset.fluid==='h2o',KEY='aiuto-flash-'+document.body.dataset.fluid;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc,parse}=aiutoNum;
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;}).join('');
 const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id]))?mem[id]:def;
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-fm>${options(l,pick(id,l,def))}</select></label>`;
@@ -100,7 +99,7 @@ function runPQ(){
  const dh=Q===0?0:Q*3600/m,h2=s1.h+dh,cap=t=>t[0].toUpperCase()+t.slice(1);
  flowEl.dataset.heat=Q>0?'hot':Q<0?'cold':'none';
  inlet.textContent=`${cap(phase(s1))}, ${fmt(s1.h,6)} kJ/kg${sat?`, ${k==='p'?fix(tu[1](s1.T-273.15),2)+' '+TN:fmt(s1.P*10,5)+' bara'}`:''}`;
- heat.textContent=Q===0?'Laminazione: entalpia costante.':`${Q>0?'Calore fornito':'Calore tolto'}, ${fmt(Math.abs(dh),5)} kJ/kg.`;
+ heat.textContent=Q===0?'Duty zero: entalpia costante.':`${Q>0?'Calore fornito':'Calore tolto'}, ${fmt(Math.abs(dh),5)} kJ/kg.`;
  let s2;try{s2=pq?statePH(toMPa(p2,pu2),h2):stateTH(t2+273.15,h2);}catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
  if(s2.err){out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(s2.err)}</b></div>`;return;}
  const M=v=>fmt(v/mu,5),MN=$('q-m-u').value,T=c=>fix(tu[1](c-273.15),2),x=s2.x,two=x!=null&&x>0&&x<1;
@@ -108,6 +107,7 @@ function runPQ(){
  const line=`${cap(phase(s2))}, ${fmt(h2,6)} kJ/kg`;
  out.innerHTML=`<div class="hv-cards">${pq?card('<span class="sr">Temperatura d’uscita</span>',T(s2.T),TN,line):card('<span class="sr">Pressione d’uscita</span>',fmt(s2.P*10,5),'bara',line)}${two?card('Frazione di vapore',fix(x*100,2),'%'):''}</div>`
  +(rows.length?list(rows):'')
+ +(s2.P>s1.P*(1+1e-4)?`<div class="alert alert-standard"><strong>La pressione sale da ${fmt(s1.P*10,4)} a ${fmt(s2.P*10,4)} bara</strong> Con il solo scambio di calore non è possibile: serve una pompa o un compressore, e il suo lavoro va sommato al duty. ${pq?'Controlla la pressione d’uscita.':'Controlla temperatura d’uscita e duty.'}</div>`:'')
  +nearSat([['d’ingresso',s1]],c=>T(c),TN,tu[1](1)-tu[1](0))
  +(()=>{const w=[[s1,'ingresso'],[s2,'uscita']].map(([s,n])=>[F.ui.near?F.ui.near(s.T,s.P):0,n]).filter(z=>z[0]),c=Math.max(0,...w.map(z=>z[0]));return c?`<div class="alert"><strong>${c===2?'A ridosso del':'Vicino al'} punto critico</strong> Condizione di ${w.map(z=>z[1]).join(' e ')}: T, P e densità sono molto sensibili ai dati inseriti.${F.model==='if97'?' Scegli IAPWS-95 in alto.':''}</div>`:'';})()
  +(s2.multi?'<p class="muted"><b>Attenzione:</b> a questa temperatura la stessa entalpia si ha anche a una pressione più alta; qui vedi la soluzione a pressione più bassa.</p>':'')+'<p class="muted">Bilancio di energia: h₂ = h₁ + Q/m; stato d’uscita a '+(pq?'pressione':'temperatura')+' e entalpia note, con le stesse equazioni di stato di questo modulo.</p>';
@@ -147,12 +147,12 @@ function runMix(){
  try{
   if(mode==='t'){
    const h=(m1*a.h+m2*b.h)/(m1+m2),s=finalState(P,h);
-   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',T(s.T-273.15),TN)}${card(s.x!=null?'Duty del vapore':'Stato',s.x!=null?fix(s.x*100,2):s.d[0].toUpperCase()+s.d.slice(1),s.x!=null?'%':'')}</div>`
+   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',T(s.T-273.15),TN)}${card(s.x!=null?'Frazione di vapore':'Stato',s.x!=null?fix(s.x*100,2):s.d[0].toUpperCase()+s.d.slice(1),s.x!=null?'%':'')}</div>`
    +list([['Portata totale',M(m1+m2),MN],['Entalpia della miscela',fmt(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${T(a.T-273.15)} ${TN}, ${fmt(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${T(b.T-273.15)} ${TN}, ${fmt(b.h,5)} kJ/kg`,'']])+warn+sat
    +'<p class="muted">Miscelazione adiabatica: h = (m₁·h₁ + m₂·h₂)/(m₁ + m₂), stato finale alla pressione della miscela.</p>';
   }else{
    const TK=tf+273.15;let hT;
-   if(P<PCm&&Math.abs(TK-F.tsat(P))<0.01){out.innerHTML='<p class="muted">La temperatura voluta coincide con la saturazione: indica un duty, non una temperatura.</p>';return;}
+   if(P<PCm&&Math.abs(TK-F.tsat(P))<0.01){out.innerHTML='<p class="muted">La temperatura voluta coincide con la saturazione alla pressione della miscela: lì la frazione di vapore può essere qualsiasi e la portata 2 non è determinata. Scegli una temperatura più alta o più bassa.</p>';return;}
    hT=F.single(TK,P).h;
    const need=m1*(a.h-hT)/(hT-b.h);
    if(!(need>0)){out.innerHTML=`<div class="spec-verdict bad"><b>✗ Con queste correnti non si arriva a ${T(tf)} ${TN}:</b> la temperatura voluta deve stare tra quelle delle due correnti.</div>`+warn;return;}

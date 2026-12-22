@@ -1,12 +1,11 @@
 (() => {
 'use strict';
 const P=aiutoPipe,$=id=>document.getElementById(id),KEY='aiuto-tubi';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc,parse}=aiutoNum;
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;}).join('');
 const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id]))?mem[id]:def;
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-mem>${options(l,pick(id,l,def))}</select></label>`;
@@ -58,9 +57,10 @@ function runTubo(){
   t=tv;name+=', spessore inserito';
  }else if(en){t=Number($('p-ent').value);name+=`, spessore ${fix(t,1)} mm`;}
  else{const s=P.schedules(Number($('p-nps').value)).find(x=>x[0]===$('p-sch').value);t=s[1];name+=`, schedule ${esc(s[0])} (${s[2]})`;}
- const r=P.dims(D,t,mat[2]),water=r.mass+r.vol,L=x=>us?fix(x/25.4,3):fix(x,2),Lu=us?'in':'mm',alt=x=>us?`${fix(x,2)} mm`:`${fix(x/25.4,3)} in`;
+ // Oltre NPS 16 la norma arrotonda i mm al millimetro: i valori in pollici partono dal diametro in pollici, quelli in mm dal diametro in mm.
+ const mm=P.dims(D,t,mat[2]),inch=en?mm:P.dims(Din*25.4,t,mat[2]),r=us?inch:mm,water=r.mass+r.vol,Lu=us?'in':'mm',two=(a,b)=>us?[fix(b/25.4,3),`${fix(a,2)} mm`]:[fix(a,2),`${fix(b/25.4,3)} in`],ts=two(t,t),di=two(mm.d,inch.d),cm2=fmt(mm.A*1e4),in2=fmt(inch.A/0.0254**2);
  let near='';if(!en&&other){const ss=P.schedules(Number($('p-nps').value)),hit=ss.filter(x=>Math.abs(x[1]-t)<0.005);near=hit.length?`Corrisponde allo schedule ${hit.map(x=>x[0]).join(' / ')}.`:'Non corrisponde a uno schedule ASME.';}
- $('p-out').innerHTML=`<div class="hv-cards">${card('Diametro esterno · DE',us?fix(Din,3):fix(D,1),Lu,us?`${fix(D,1)} mm`:`${fix(Din,3)} in`)}${card('Spessore · s',L(t),Lu,alt(t))}${card('Diametro interno · DI',L(r.d),Lu,alt(r.d))}${card('Sezione interna',us?fmt(r.A/0.0254**2):fmt(r.A*1e4),us?'in²':'cm²',us?`${fmt(r.A*1e4)} cm²`:`${fmt(r.A/0.0254**2)} in²`)}</div>`
+ $('p-out').innerHTML=`<div class="hv-cards">${card('Diametro esterno · DE',us?fix(Din,3):fix(D,1),Lu,us?`${fix(D,1)} mm`:`${fix(Din,3)} in`)}${card('Spessore · s',ts[0],Lu,ts[1])}${card('Diametro interno · DI',di[0],Lu,di[1])}${card('Sezione interna',us?in2:cm2,us?'in²':'cm²',us?`${cm2} cm²`:`${in2} in²`)}</div>`
  +list(us?[['Peso del tubo vuoto',fmt(r.mass/1.48816394),'lb/ft'],['Peso pieno d’acqua',fmt(water/1.48816394),'lb/ft'],['Volume interno',fmt(r.vol/3.785411784*0.3048),'gal/ft'],['Superficie esterna',fmt(r.surf/0.3048),'ft²/ft'],['Rapporto DE/s',fmt(D/t,4),'']]
   :[['Peso del tubo vuoto',fmt(r.mass),'kg/m'],['Peso pieno d’acqua',fmt(water),'kg/m'],['Volume interno',fmt(r.vol),'L/m'],['Superficie esterna',fmt(r.surf),'m²/m'],['Rapporto DE/s',fmt(D/t,4),'']])
  +`<p class="muted">${name}. ${near} Peso con densità ${mat[2]} kg/m³ (${esc(mat[1])}); pieno d’acqua a 1000 kg/m³.</p>`;
@@ -70,7 +70,7 @@ function runTubo(){
 function allSch(tSel,rho=P.MATERIALS.find(m=>m[0]===$('p-mat').value)[2],us=$('p-u').value==='us'){
  const en=$('p-std').value==='en';$('p-all-box').hidden=en;if(en)return;
  const r=P.PIPES.find(x=>x[0]===Number($('p-nps').value)),k=us?1/25.4:1,w=us?1/1.48816394:1;
- $('p-all').innerHTML=`<table class="units plain hv sch"><thead><tr><th scope="col">Schedule</th><th scope="col">s, ${us?'in':'mm'}</th><th scope="col">DI, ${us?'in':'mm'}</th><th scope="col">${us?'lb/ft':'kg/m'}</th></tr></thead><tbody>${P.schedules(r[0]).map(([s,t,n])=>{const d=P.dims(r[2],t,rho);return `<tr${Math.abs(t-tSel)<1e-9&&($('p-sch').value===s||$('p-sch').value===OTHER)?' class="sel"':''}><th scope="row">${esc(s)}</th><td>${fix(t*k,us?3:2)}</td><td>${fix(d.d*k,us?3:2)}</td><td>${fmt(d.mass*w,4)}</td></tr>`;}).join('')}</tbody></table><p class="muted">${npsName(r[0])} · DN ${r[1]}, DE ${fix(r[2],1)} mm. Schedule con S: inox, ASME B36.19M; gli altri: ASME B36.10M (usati anche per l’inox negli spessori maggiori). Tocca una riga per sceglierla.</p>`;
+ $('p-all').innerHTML=`<table class="units plain hv sch"><thead><tr><th scope="col">Schedule</th><th scope="col">s, ${us?'in':'mm'}</th><th scope="col">DI, ${us?'in':'mm'}</th><th scope="col">${us?'lb/ft':'kg/m'}</th></tr></thead><tbody>${P.schedules(r[0]).map(([s,t,n])=>{const d=P.dims(us?r[3]*25.4:r[2],t,rho);return `<tr${Math.abs(t-tSel)<1e-9&&($('p-sch').value===s||$('p-sch').value===OTHER)?' class="sel"':''}><th scope="row">${esc(s)}</th><td>${fix(t*k,us?3:2)}</td><td>${fix(d.d*k,us?3:2)}</td><td>${fmt(d.mass*w,4)}</td></tr>`;}).join('')}</tbody></table><p class="muted">${npsName(r[0])} · DN ${r[1]}, DE ${fix(r[2],1)} mm. Schedule con S: inox, ASME B36.19M; gli altri: ASME B36.10M (usati anche per l’inox negli spessori maggiori). Tocca una riga per sceglierla.</p>`;
 }
 document.addEventListener('click',e=>{const tr=e.target.closest('#p-all tbody tr');if(!tr)return;$('p-sch').value=tr.querySelector('th').textContent;mem['p-sch']=$('p-sch').value;save();runTubo();});
 

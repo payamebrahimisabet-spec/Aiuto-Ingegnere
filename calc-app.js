@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const U=aiutoUnits,K=aiutoCalc,$=id=>document.getElementById(id),KEY='aiuto-calcoli';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const {esc,parse}=aiutoNum;
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
@@ -10,11 +10,6 @@ function fmt(n,d=6){
  const a=Math.abs(n);
  if(a<1e-4||a>=1e9){const [m,e]=n.toExponential(d-1).split('e');return `${String(Number(m)).replace('.',',')}·10${[...String(Number(e))].map(c=>SUP[c]).join('')}`.replace(/^-/,'−');}
  return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');
-}
-function parse(t){
- let s=t.trim().replace('−','-').replace(/\s/g,'');
- if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');
- s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
 const names=(cat,filter)=>U.categories[cat][1].map(u=>u[0]).filter(filter||(()=>true));
 const options=(list,sel)=>list.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`;}).join('');
@@ -72,7 +67,7 @@ $('s-gas').innerHTML=panels('Portata di gas: volume ⇄ massa',
  select('g-dir','Converti',[['vm','Da volumetrica a massica'],['mv','Da massica a volumetrica']],'vm')
  +select('g-method','Densità del gas',[['gas','Gas dall’elenco'],['pr','Massa molare e costanti critiche (Peng-Robinson)'],['ideal','Massa molare, gas ideale (Z = 1)'],['z','Massa molare e Z noti'],['rho','Densità nota']],'gas')
  +select('g-gas','Gas',K.GASES.map(g=>g[0]),'Aria (secca)')+select('g-basis','Volume riferito a',Object.entries(BASIS),'actual')
- +qty('g-rho','ρ','Densità','density','kg/m³','Alle stesse condizioni del volume.')+qty('g-m','M','Massa molare · kg/kmol','','')+qty('g-tc','Tc','Temperatura critica','temperature','K')+qty('g-pc','Pc','Pressione critica','pressure','bara')+qty('g-w','ω','Fattore acentrico','','')+qty('g-z','Z','Fattore di compressibilità','','','A T e P di esercizio.')
+ +qty('g-rho','ρ','Densità','density','kg/m³','Alle stesse condizioni del volume.')+qty('g-m','M','Massa molare · kg/kmol','','')+qty('g-tc','Tc','Temperatura critica','temperature','K')+qty('g-pc','Pc','Pressione critica','pressure','bara')+qty('g-w','ω','Fattore acentrico','','').replace('inputmode="decimal"','inputmode="text"')+qty('g-z','Z','Fattore di compressibilità','','','A T e P di esercizio.')
  +qty('g-t','T','Temperatura di esercizio','temperature','°C')+qty('g-p','P','Pressione di esercizio','pressure','barg')
  +qty('g-qv','Q','Portata volumetrica','volflow','m³/h')+qty('g-qm','ṁ','Portata massica','massflow','kg/h')+select('g-outv','Risultato in',names('volflow'),'m³/h')+select('g-outm','Risultato in',names('massflow'),'kg/h'),'g-out');
 F['g-w'].any=true;
@@ -89,7 +84,7 @@ function runGas(){
  if(m==='pr'&&(wEl.value.trim()?!(w>-1&&w<2):!ref)){wOk=false;if(wEl.value.trim()){wEl.setAttribute('aria-invalid','true');wm.textContent='Valore atteso tra −0,4 e 1.';wm.hidden=false;}}
  const out=$('g-out');if(!q||!wOk){out.innerHTML=EMPTY;return;}
  const g=K.GASES.find(x=>x[0]===$('g-gas').value),M=m==='gas'?g[1]:q['g-m'],T=q['g-t'],p=q['g-p'],warn=[];
- let z,rho;
+ let z,rho,nearCrit=false;
  // H₂O, NH₃ e CO₂: equazioni di riferimento dei moduli 3, 4 e 5 al posto di Peng-Robinson.
  const REFEOS=m==='gas'?(globalThis.aiutoFluids||{})[/H₂O/.test(g[0])?'h2o':/NH₃/.test(g[0])?'nh3':/CO₂/.test(g[0])?'co2':'']:null;
  if(rhoOnly)rho=q['g-rho'];
@@ -99,10 +94,11 @@ function runGas(){
    const P=p/1e6;if(T<REFEOS.TC&&P>REFEOS.psat(T)*(1+1e-9))warn.push('A queste condizioni il fluido è liquido, non gas: la densità effettiva non è valida. Controlla T e P.');
    else{const o=REFEOS.single(T,P);z=o.z;rho=o.rho;}
   }
-  else{const c=m==='gas'?[g[2],g[3]*1e6,g[4]]:[q['g-tc'],q['g-pc'],w];if(c.every(Number.isFinite)){const r=K.pengRobinson(T,p,...c);z=r.z;if(r.liquid){warn.push('A queste condizioni il fluido è liquido, non gas: la densità effettiva non è valida. Controlla T e P.');z=undefined;}}}
+  else{const c=m==='gas'?[g[2],g[3]*1e6,g[4]]:[q['g-tc'],q['g-pc'],w];if(c.every(Number.isFinite)){const r=K.pengRobinson(T,p,...c);z=r.z;nearCrit=T>.9*c[0]&&T<1.3*c[0]&&p>.7*c[1];if(r.liquid){warn.push('A queste condizioni il fluido è liquido, non gas: la densità effettiva non è valida. Controlla T e P.');z=undefined;}}}
   if(z&&!rho)rho=K.density(T,p,M,z);
   if(m==='ideal'&&p>1e6)warn.push('Sopra circa 10 bar il gas ideale può sbagliare di diversi punti percentuali: usa Peng-Robinson o inserisci Z.');
-  if((m==='gas'&&!REFEOS||m==='pr')&&p>5e6)warn.push('Sopra 50 bar Peng-Robinson può scostarsi del 3–5%, e di più vicino al punto critico. Per un calcolo contrattuale usa la densità da un’equazione di riferimento.');
+  if(z&&nearCrit)warn.push('Sei vicino al punto critico: qui Peng-Robinson può sbagliare la densità di oltre il 10%. Usa una densità da un’equazione di riferimento o dal fornitore.');
+  else if(z&&(m==='gas'&&!REFEOS||m==='pr')&&p>5e6)warn.push('Sopra 50 bar Peng-Robinson può scostarsi del 3–5%, e di più vicino al punto critico. Per un calcolo contrattuale usa la densità da un’equazione di riferimento.');
  }
  const refRho=b=>K.density(K.REF[b].T,K.REF[b].p,M),base=ref?refRho(basis):rho;
  if(!base){out.innerHTML=alert(warn)+(warn.length?'':EMPTY);return;}
