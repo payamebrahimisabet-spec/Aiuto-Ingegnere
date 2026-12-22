@@ -7,7 +7,7 @@ let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)return '0';const a=Math.abs(n);if(a>=1e7||a<1e-4){const [m,e]=n.toExponential(d-1).split('e');return m.replace('.',',').replace('-','−')+'·10'+[...String(Number(e))].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]??'⁻').join('');}return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
+function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`).join('');
 // Le interpolazioni (lineare a tratti, spline) non sono proposte: per interpolare c'è la 6.6.
 const ids=Object.keys(R.MODELS).filter(k=>!R.MODELS[k].interp);

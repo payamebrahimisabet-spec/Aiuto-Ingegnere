@@ -13,7 +13,7 @@ function fmt(n,d=6){
 }
 function parse(t){
  let s=t.trim().replace('−','-').replace(/\s/g,'');
- if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s.replace(/\./g,'');
+ if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');
  s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
 const names=(cat,filter)=>U.categories[cat][1].map(u=>u[0]).filter(filter||(()=>true));

@@ -54,7 +54,7 @@ let known='p'; // in saturazione: la grandezza scritta per ultima; l'altra è ca
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=5){
  if(n===undefined||!Number.isFinite(n))return '—';
- if(Math.abs(n)<1e-9)return '0';
+ if(Math.abs(n)<1e-15)return '0';
  const a=Math.abs(n);
  if(a<1e-3||a>=1e6){const [m,e]=n.toExponential(d-1).split('e');return m.replace('.',',').replace('-','−')+'·10'+[...String(Number(e))].map(c=>SUP[c]).join('');}
  return new Intl.NumberFormat('it-IT',{minimumSignificantDigits:d,maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');
@@ -109,7 +109,7 @@ function write(k){
 }
 function parse(k,text){
  if(/^[+\-−]?[1-9]\d{0,2}\.\d{3}$/.test(text.trim()))return undefined; // 1.500: 1500 o 1,5?
- const s=text.trim().replace('−','-').replace(',','.');
+ let s=text.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');
  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return undefined;
  return k==='x'?Number(s):U()[k][2](Number(s));
 }
