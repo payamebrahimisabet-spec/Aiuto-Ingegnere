@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v1.1
+# Aiuto Ingegnere v1.1.1
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -134,7 +134,7 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 `geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
 
 ### Modulo 05 · 5.7 Regressione
-- Tabella x, y (anche incollata da Excel): lineare, polinomiale fino al 6° grado, esponenziale, potenza, logaritmica, iperbolica, Arrhenius, Antoine, lineare a tratti, spline cubica; equazione, coefficienti, R², R² corretto, scarti, confronto tra le curve, calcolo di y da x e di x da y, grafico con scala lineare o logaritmica.
+- Tabella x, y (anche incollata da Excel): lineare, polinomiale fino al 6° grado, esponenziale, potenza, logaritmica, iperbolica, Arrhenius, Antoine, lineare a tratti, spline cubica; forma dell'equazione, coefficienti calcolati, R², R² corretto, scarti, curva consigliata, calcolo di y da x e di x da y, grafico con scala lineare o logaritmica.
 
 ### Modulo 07 · Tubazioni
 - **7.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.

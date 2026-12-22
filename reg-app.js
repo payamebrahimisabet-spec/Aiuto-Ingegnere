@@ -12,27 +12,27 @@ const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected
 const ids=Object.keys(R.MODELS);
 $('s-reg').innerHTML=`<section class="panel"><h2>Regressione e curve</h2><form autocomplete="off">
 <p class="muted">Inserisci i punti (anche incollando due colonne da Excel), scegli il tipo di curva e leggi equazione, coefficienti e qualità dell’adattamento.</p>
-<div class="mix-top"><label>Nome di x <input id="g-xn" value="${esc(mem.xn??'x')}" autocapitalize="off"></label><label>Nome di y <input id="g-yn" value="${esc(mem.yn??'y')}" autocapitalize="off"></label></div>
-<div class="table-scroll"><table class="mix reg"><thead><tr><th scope="col">#</th><th scope="col" id="g-hx">x</th><th scope="col" id="g-hy">y</th><th scope="col"></th></tr></thead><tbody id="g-rows"></tbody></table></div>
-<div class="mix-actions"><button type="button" id="g-add">+ Aggiungi riga</button><button type="button" id="g-clear" class="ghost">Svuota</button></div>
-<div class="mix-top"><label>Tipo di curva<select id="g-model">${options(ids.map(k=>[k,R.MODELS[k].name]),mem.model||'lin')}</select></label>
-<label>Scala dell’asse y<select id="g-scale">${options([['lin','Lineare'],['log','Logaritmica']],mem.scale||'lin')}</select></label></div>
-<div id="g-out" aria-live="polite"></div>
-<h3>Calcola con la curva</h3><div class="mix-top"><label>x <input id="g-px" inputmode="decimal"></label><label>y <input id="g-py" inputmode="decimal"></label></div><div id="g-pred" aria-live="polite"></div>
+<div class="mix-top"><label>Nome di x <input id="rg-xn" value="${esc(mem.xn??'x')}" autocapitalize="off"></label><label>Nome di y <input id="rg-yn" value="${esc(mem.yn??'y')}" autocapitalize="off"></label></div>
+<div class="table-scroll"><table class="mix reg"><thead><tr><th scope="col">#</th><th scope="col" id="rg-hx">x</th><th scope="col" id="rg-hy">y</th><th scope="col"></th></tr></thead><tbody id="rg-rows"></tbody></table></div>
+<div class="mix-actions"><button type="button" id="rg-add">+ Aggiungi riga</button><button type="button" id="rg-clear" class="ghost">Svuota</button></div>
+<div class="mix-top"><label>Tipo di curva<select id="rg-model">${options(ids.map(k=>[k,R.MODELS[k].name]),mem.model||'lin')}</select></label>
+<label>Scala dell’asse y<select id="rg-scale">${options([['lin','Lineare'],['log','Logaritmica']],mem.scale||'lin')}</select></label></div>
+<div class="reg-form"><span>Forma dell’equazione</span><b id="rg-form"></b></div>
+<div id="rg-out" aria-live="polite"></div><div id="rg-cmp" aria-live="polite"></div>
+<h3>Calcola con la curva</h3><div class="mix-top"><label>x <input id="rg-px" inputmode="decimal"></label><label>y <input id="rg-py" inputmode="decimal"></label></div><div id="rg-pred" aria-live="polite"></div>
 </form></section>
-<section class="panel moody-panel"><h2>Grafico</h2><figure id="g-chart"></figure></section>
-<section class="panel"><h2>Confronto tra le curve</h2><div id="g-cmp"></div></section>`;
+<section class="panel moody-panel"><h2>Grafico</h2><figure id="rg-chart"></figure></section>`;
 function addRow(x='',y='',focus){
- const r=document.createElement('tr'),n=$('g-rows').children.length+1;
+ const r=document.createElement('tr'),n=$('rg-rows').children.length+1;
  r.innerHTML=`<th scope="row" class="num">${n}</th><td><input data-k="x" inputmode="decimal" aria-label="x del punto ${n}" value="${esc(x)}"></td><td><input data-k="y" inputmode="decimal" aria-label="y del punto ${n}" value="${esc(y)}"></td><td class="del"><button type="button" class="mix-del" aria-label="Elimina riga">×</button></td>`;
- $('g-rows').append(r);if(focus)r.querySelector('input').focus();return r;
+ $('rg-rows').append(r);if(focus)r.querySelector('input').focus();return r;
 }
-const renumber=()=>[...$('g-rows').children].forEach((r,i)=>r.querySelector('.num').textContent=i+1);
-(mem.pts&&mem.pts.length?mem.pts:[]).forEach(([x,y])=>addRow(x,y));while($('g-rows').children.length<5)addRow();
-$('g-add').addEventListener('click',()=>{addRow('','',true);});
-$('g-clear').addEventListener('click',()=>{$('g-rows').innerHTML='';for(let i=0;i<5;i++)addRow();run();});
-$('g-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('g-rows').children.length)addRow();renumber();run();});
-$('g-rows').addEventListener('paste',e=>{
+const renumber=()=>[...$('rg-rows').children].forEach((r,i)=>r.querySelector('.num').textContent=i+1);
+(mem.pts&&mem.pts.length?mem.pts:[]).forEach(([x,y])=>addRow(x,y));while($('rg-rows').children.length<5)addRow();
+$('rg-add').addEventListener('click',()=>{addRow('','',true);});
+$('rg-clear').addEventListener('click',()=>{$('rg-rows').innerHTML='';for(let i=0;i<5;i++)addRow();run();});
+$('rg-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('rg-rows').children.length)addRow();renumber();run();});
+$('rg-rows').addEventListener('paste',e=>{
  const t=e.clipboardData?.getData('text')||'';if(!/[\t\n]/.test(t.trim()))return;e.preventDefault();
  let r=e.target.closest('tr');const k=e.target.dataset.k;
  for(const l of t.replace(/\r/g,'').split('\n').filter(l=>l.trim())){const c=l.split(/\t|;/).map(s=>s.trim());r=r||addRow();
@@ -41,29 +41,28 @@ $('g-rows').addEventListener('paste',e=>{
 });
 function points(){
  const pts=[],bad=[];mem.pts=[];
- [...$('g-rows').children].forEach((r,i)=>{const a=r.querySelector('[data-k=x]'),b=r.querySelector('[data-k=y]'),tx=a.value.trim(),ty=b.value.trim();mem.pts.push([tx,ty]);a.removeAttribute('aria-invalid');b.removeAttribute('aria-invalid');
+ [...$('rg-rows').children].forEach((r,i)=>{const a=r.querySelector('[data-k=x]'),b=r.querySelector('[data-k=y]'),tx=a.value.trim(),ty=b.value.trim();mem.pts.push([tx,ty]);a.removeAttribute('aria-invalid');b.removeAttribute('aria-invalid');
   if(!tx&&!ty)return;const x=parse(tx),y=parse(ty);if(!Number.isFinite(x)){a.setAttribute('aria-invalid','true');bad.push(i+1);return;}if(!Number.isFinite(y)){b.setAttribute('aria-invalid','true');bad.push(i+1);return;}pts.push([x,y]);});
  return {pts,bad};
 }
 function nice(a,b,n=5){const s=(b-a)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p,t=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)t.push(Math.abs(v)<st*1e-9?0:v);return t;}
 let cur=null;
 function run(){
- const xn=$('g-xn').value.trim()||'x',yn=$('g-yn').value.trim()||'y';mem.xn=xn;mem.yn=yn;$('g-hx').textContent=xn;$('g-hy').textContent=yn;
- const id=$('g-model').value,{pts,bad}=points();mem.model=id;mem.scale=$('g-scale').value;save();cur=null;
- const out=$('g-out'),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const xn=$('rg-xn').value.trim()||'x',yn=$('rg-yn').value.trim()||'y';mem.xn=xn;mem.yn=yn;$('rg-hx').textContent=xn;$('rg-hy').textContent=yn;
+ const id=$('rg-model').value,{pts,bad}=points();mem.model=id;$('rg-form').textContent=R.MODELS[id].eq;mem.scale=$('rg-scale').value;save();cur=null;
+ const out=$('rg-out'),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  if(bad.length){out.innerHTML=`<p class="muted">Controlla le righe ${bad.join(', ')}: servono numeri.</p>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  if(pts.length<2){out.innerHTML='<p class="muted">Inserisci almeno due punti.</p>';chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  const r=R.fit(id,xs,ys);
  if(r.err){out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(r.model?r.model.name:R.MODELS[id].name)}:</b> ${esc(r.err)}</div>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  cur=r;const M=R.MODELS[id],s=r.stats;
  const eq=r.coef.length?equation(id,r.coef):M.eq;
- out.innerHTML=`<div class="reg-eq"><span>${esc(M.name)}</span><b>${eq}</b></div>`
- +(r.coef.length?`<table class="units plain"><tbody>${r.coef.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${fmt(v,8)}</td></tr>`).join('')}</tbody></table>`:'')
+ out.innerHTML=(r.coef.length?`<h3>Coefficienti calcolati</h3><div class="hv-cards">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,7)}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
  +(M.interp?'<p class="muted">La curva passa esattamente per tutti i punti: è un’interpolazione, non una regressione.</p>':`<table class="units plain"><tbody><tr><th scope="row">R²</th><td>${fmt(s.r2,6)}</td></tr>${Number.isFinite(s.adj)?`<tr><th scope="row">R² corretto</th><td>${fmt(s.adj,6)}</td></tr>`:''}<tr><th scope="row">Scarto quadratico medio</th><td>${fmt(s.rmse,4)}</td></tr><tr><th scope="row">Scarto massimo</th><td>${fmt(s.maxe,4)}${s.maxr?` <small>(${fmt(s.maxr*100,3)}%)</small>`:''}</td></tr></tbody></table>`)
  +(['exp','pow','arr'].includes(id)?'<p class="muted">Adattata sui logaritmi di y (linearizzazione): pesa allo stesso modo gli errori relativi.</p>':id==='ant'?'<p class="muted">Adattata su log₁₀(y): x nelle unità che hai inserito (per Antoine di solito °C), y nelle tue unità di pressione.</p>':'')
  +(M.deg&&pts.length<=M.deg+1?'<p class="muted">Con tanti coefficienti quanti punti la curva li attraversa tutti: R² = 1 non indica una buona previsione.</p>':'')
- +(r.coef.length?`<button type="button" class="ghost" id="g-copy">Copia coefficienti</button>`:'');
- const cb=$('g-copy');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.coef.map(([k,v])=>`${k}\t${plain(v)}`).join('\n'));cb.textContent='Copiati';}catch{cb.textContent='Non riuscito';}setTimeout(()=>cb.textContent='Copia coefficienti',1500);};
+ +(r.coef.length?`<button type="button" class="ghost" id="rg-copy">Copia coefficienti</button>`:'');
+ const cb=$('rg-copy');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.coef.map(([k,v])=>`${k}\t${plain(v)}`).join('\n'));cb.textContent='Copiati';}catch{cb.textContent='Non riuscito';}setTimeout(()=>cb.textContent='Copia coefficienti',1500);};
  chart(pts,r,xn,yn);cmp(xs,ys,id);pred();
 }
 function equation(id,c){
@@ -77,14 +76,18 @@ function equation(id,c){
  if(id==='ant')return `log₁₀(y) = ${v('A')} − ${v('B')}/(${v('C')} + x)`;
  return '';
 }
+// Suggerimento: la curva con l'R² corretto più alto tra quelle con meno coefficienti dei punti.
 function cmp(xs,ys,sel){
- if(xs.length<2){$('g-cmp').innerHTML='<p class="muted">Servono almeno due punti.</p>';return;}
- const rows=ids.filter(k=>!R.MODELS[k].interp).map(k=>{const r=R.fit(k,xs,ys);return [k,r.err?null:r.stats];});
- const best=rows.filter(r=>r[1]&&R.MODELS[r[0]].need<xs.length).sort((a,b)=>(b[1].adj??b[1].r2)-(a[1].adj??a[1].r2))[0];
- $('g-cmp').innerHTML=`<table class="units plain spec reg-cmp"><thead><tr><th scope="col">Curva</th><th scope="col">R²</th><th scope="col">R² corr.</th></tr></thead><tbody>${rows.map(([k,s])=>`<tr data-m="${k}"${k===sel?' class="sel"':''}><th scope="row">${esc(R.MODELS[k].name)}${best&&k===best[0]?' ★':''}</th><td>${s?fmt(s.r2,5):'—'}</td><td>${s&&Number.isFinite(s.adj)?fmt(s.adj,5):'—'}</td></tr>`).join('')}</tbody></table><p class="muted">Tocca una riga per sceglierla. ★ = R² corretto più alto con meno coefficienti dei punti; scegli comunque una curva che abbia senso fisico e non oscilli fuori dai dati.</p>`;
+ const el=$('rg-cmp');if(xs.length<3){el.innerHTML='';return;}
+ const rows=ids.filter(k=>!R.MODELS[k].interp&&R.MODELS[k].need<xs.length).map(k=>{const r=R.fit(k,xs,ys);return r.err?null:[k,r.stats];}).filter(Boolean);
+ if(!rows.length){el.innerHTML='';return;}
+ // A parità (entro 0,0005) vince la curva con meno coefficienti.
+ const sc=s=>Number.isFinite(s.adj)?s.adj:s.r2;rows.sort((p,q)=>sc(q[1])-sc(p[1]));
+ const top=sc(rows[0][1]),best=rows.filter(r=>sc(r[1])>=top-5e-4).sort((p,q)=>R.MODELS[p[0]].need-R.MODELS[q[0]].need)[0],[k,s]=best;
+ el.innerHTML=`<div class="reg-tip"><span>Curva consigliata per questi dati</span><b>${esc(R.MODELS[k].name)}</b><small>${esc(R.MODELS[k].eq)} · R² corretto ${fmt(sc(s),5)}</small>${k===sel?'<small>È quella che hai scelto.</small>':`<button type="button" class="ghost" data-use="${k}">Usa questa curva</button>`}</div><p class="muted">Scelta in base all’R² corretto; preferisci comunque una curva con senso fisico e che non oscilli fuori dai dati.</p>`;
 }
 function pred(){
- const o=$('g-pred'),tx=$('g-px').value.trim(),ty=$('g-py').value.trim();
+ const o=$('rg-pred'),tx=$('rg-px').value.trim(),ty=$('rg-py').value.trim();
  if(!cur){o.innerHTML='';return;}
  const {pts}=points(),xs=pts.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs),w=b-a,res=[];
  if(tx){const x=parse(tx);if(Number.isFinite(x)){const y=cur.f(x);res.push(`y(${fmt(x)}) = <b>${fmt(y,7)}</b>${x<a||x>b?' · fuori dai dati: estrapolazione':''}`);}}
@@ -92,8 +95,8 @@ function pred(){
  o.innerHTML=res.map(r=>`<p>${r}</p>`).join('');
 }
 function chart(pts,r,xn,yn){
- const el=$('g-chart');if(pts.length<1){el.innerHTML='<p class="muted">Il grafico appare con i punti.</p>';return;}
- const W=innerWidth<700?460:620,H=innerWidth<700?360:400,L=62,Rr=18,T=30,B=56,logy=$('g-scale').value==='log';
+ const el=$('rg-chart');if(pts.length<1){el.innerHTML='<p class="muted">Il grafico appare con i punti.</p>';return;}
+ const W=innerWidth<700?460:620,H=innerWidth<700?360:400,L=62,Rr=18,T=30,B=56,logy=$('rg-scale').value==='log';
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs);if(x1===x0){x0-=1;x1+=1;}const pad=(x1-x0)*.05;x0-=pad;x1+=pad;
  const curve=[];if(r)for(let i=0;i<=240;i++){const x=x0+(x1-x0)*i/240,y=r.f(x);if(Number.isFinite(y))curve.push([x,y]);}
  const all=[...ys,...curve.map(c=>c[1])].filter(v=>!logy||v>0);
@@ -109,12 +112,12 @@ function chart(pts,r,xn,yn){
  for(const t of yt)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(t)}" y2="${Y(t)}" class="ts-grid"/>${tx(L-8,Y(t)+5,fmt(t,3),'sk-end')}`;
  if(curve.length){let d='',on=false;for(const [x,y] of curve){const yy=Y(y);if(!Number.isFinite(yy)||yy<T-40||yy>H-B+40){on=false;continue;}d+=`${on?'L':'M'}${X(x).toFixed(1)} ${yy.toFixed(1)}`;on=true;}g+=`<path d="${d}" class="md-own reg-curve"/>`;}
  for(const [x,y] of pts)if(!logy||y>0)g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="6" class="reg-pt"/>`;
- el.innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Punti inseriti e curva ${r?esc(r.model.name):''}"><clipPath id="g-clip"><rect x="${L}" y="${T}" width="${W-L-Rr}" height="${H-T-B}"/></clipPath>${g.replace(/<path d="([^"]*)" class="md-own reg-curve"\/>/,'<path d="$1" class="md-own reg-curve" clip-path="url(#g-clip)"/>')}${tx(W-Rr,H-6,esc(xn),'sk-end ts-axis')}${tx(4,T-6,esc(yn),'ts-axis')}</svg><p class="muted">Punti: i tuoi dati. Linea: la curva scelta${logy?', asse y logaritmico':''}.</p>`;
+ el.innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Punti inseriti e curva ${r?esc(r.model.name):''}"><clipPath id="rg-clip"><rect x="${L}" y="${T}" width="${W-L-Rr}" height="${H-T-B}"/></clipPath>${g.replace(/<path d="([^"]*)" class="md-own reg-curve"\/>/,'<path d="$1" class="md-own reg-curve" clip-path="url(#rg-clip)"/>')}${tx(W-Rr,H-6,esc(xn),'sk-end ts-axis')}${tx(4,T-6,esc(yn),'ts-axis')}</svg><p class="muted">Punti: i tuoi dati. Linea: la curva scelta${logy?', asse y logaritmico':''}.</p>`;
 }
 const S=$('s-reg');
-S.addEventListener('input',e=>{if(e.target.id==='g-px'||e.target.id==='g-py')pred();else run();});
+S.addEventListener('input',e=>{if(e.target.id==='rg-px'||e.target.id==='rg-py')pred();else run();});
 S.addEventListener('change',e=>{if(e.target.matches('select'))run();});
-S.addEventListener('click',e=>{const tr=e.target.closest('.reg-cmp tbody tr');if(!tr)return;$('g-model').value=tr.dataset.m;run();});
+S.addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;$('rg-model').value=b.dataset.use;run();});
 S.addEventListener('submit',e=>e.preventDefault());
 function show(){const on=location.hash==='#reg';S.hidden=!on;const a=document.querySelector('.sub a[href="#reg"]');if(a)a.toggleAttribute('aria-current',on);}
 addEventListener('hashchange',show);show();run();
