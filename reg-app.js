@@ -5,7 +5,7 @@ const R=aiutoReg,$=id=>document.getElementById(id),KEY='aiuto-reg';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
-function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)return '0';const a=Math.abs(n);if(a>=1e7||a<1e-4)return n.toExponential(d-1).replace('.',',').replace('e+','·10^').replace('e-','·10^−').replace('-','−');return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
+function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)return '0';const a=Math.abs(n);if(a>=1e7||a<1e-4){const [m,e]=n.toExponential(d-1).split('e');return m.replace('.',',').replace('-','−')+'·10'+[...String(Number(e))].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]??'⁻').join('');}return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
 function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`).join('');
@@ -16,8 +16,9 @@ $('s-reg').innerHTML=`<section class="panel"><h2>Regressione e curve</h2><form a
 <div class="table-scroll"><table class="mix reg"><thead><tr><th scope="col">#</th><th scope="col" id="rg-hx">x</th><th scope="col" id="rg-hy">y</th><th scope="col"></th></tr></thead><tbody id="rg-rows"></tbody></table></div>
 <div class="mix-actions"><button type="button" id="rg-add">+ Aggiungi riga</button><button type="button" id="rg-clear" class="ghost">Svuota</button></div>
 <div class="mix-top"><label>Tipo di curva<select id="rg-model">${options(ids.map(k=>[k,R.MODELS[k].name]),mem.model||'lin')}</select></label>
-<label>Scala dell’asse y<select id="rg-scale">${options([['lin','Lineare'],['log','Logaritmica']],mem.scale||'lin')}</select></label></div>
-<div class="reg-form"><span>Forma dell’equazione</span><b id="rg-form"></b></div>
+<label>Variabile adattata<select id="rg-tr">${options([['none','y'],['log10','log₁₀(y)'],['ln','ln(y)']],mem.tr||'none')}</select></label>
+<label>Scala dell’asse y del grafico<select id="rg-scale">${options([['lin','Lineare'],['log','Logaritmica']],mem.scale||'lin')}</select></label></div>
+<div class="reg-form"><span>Forma dell’equazione</span><b id="rg-form"></b><small id="rg-trnote"></small></div>
 <div id="rg-out" aria-live="polite"></div><div id="rg-cmp" aria-live="polite"></div>
 <h3>Calcola con la curva</h3><div class="mix-top"><label>x <input id="rg-px" inputmode="decimal"></label><label>y <input id="rg-py" inputmode="decimal"></label></div><div id="rg-pred" aria-live="polite"></div>
 </form></section>
@@ -49,23 +50,27 @@ function nice(a,b,n=5){const s=(b-a)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=
 let cur=null;
 function run(){
  const xn=$('rg-xn').value.trim()||'x',yn=$('rg-yn').value.trim()||'y';mem.xn=xn;mem.yn=yn;$('rg-hx').textContent=xn;$('rg-hy').textContent=yn;
- const id=$('rg-model').value,{pts,bad}=points();mem.model=id;$('rg-form').textContent=R.MODELS[id].eq;mem.scale=$('rg-scale').value;save();cur=null;
+ const id=$('rg-model').value,tr=$('rg-tr').value,{pts,bad}=points();mem.model=id;mem.tr=tr;$('rg-form').textContent=R.form(id,tr);
+ const own=R.OWN[id]||R.MODELS[id].interp;$('rg-trnote').textContent=own&&tr!=='none'?(R.MODELS[id].interp?'Le interpolazioni passano per i punti: la trasformazione di y non cambia la curva.':'Questo modello è già adattato sul logaritmo di y: la scelta non cambia la formula.'):tr!=='none'?`Il modello è adattato su ${tr==='ln'?'ln(y)':'log₁₀(y)'}: formula e coefficienti cambiano rispetto a y.`:'';mem.scale=$('rg-scale').value;save();cur=null;
  const out=$('rg-out'),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  if(bad.length){out.innerHTML=`<p class="muted">Controlla le righe ${bad.join(', ')}: servono numeri.</p>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  if(pts.length<2){out.innerHTML='<p class="muted">Inserisci almeno due punti.</p>';chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
- const r=R.fit(id,xs,ys);
+ const r=R.fit(id,xs,ys,tr);
  if(r.err){out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(r.model?r.model.name:R.MODELS[id].name)}:</b> ${esc(r.err)}</div>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  cur=r;const M=R.MODELS[id],s=r.stats;
- const eq=r.coef.length?equation(id,r.coef):M.eq;
- out.innerHTML=(r.coef.length?`<h3>Coefficienti calcolati</h3><div class="hv-cards">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,7)}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
+ const eq=r.coef.length?equation(id,r.coef,R.OWN[id]||id==='ant'?'none':tr):M.eq;
+ out.innerHTML=(r.coef.length?`<h3>Coefficienti calcolati</h3><div class="hv-cards reg-coef">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,7)}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
  +(M.interp?'<p class="muted">La curva passa esattamente per tutti i punti: è un’interpolazione, non una regressione.</p>':`<table class="units plain"><tbody><tr><th scope="row">R²</th><td>${fmt(s.r2,6)}</td></tr>${Number.isFinite(s.adj)?`<tr><th scope="row">R² corretto</th><td>${fmt(s.adj,6)}</td></tr>`:''}<tr><th scope="row">Scarto quadratico medio</th><td>${fmt(s.rmse,4)}</td></tr><tr><th scope="row">Scarto massimo</th><td>${fmt(s.maxe,4)}${s.maxr?` <small>(${fmt(s.maxr*100,3)}%)</small>`:''}</td></tr></tbody></table>`)
- +(['exp','pow','arr'].includes(id)?'<p class="muted">Adattata sui logaritmi di y (linearizzazione): pesa allo stesso modo gli errori relativi.</p>':id==='ant'?'<p class="muted">Adattata su log₁₀(y): x nelle unità che hai inserito (per Antoine di solito °C), y nelle tue unità di pressione.</p>':'')
+ +(['exp','pow','arr'].includes(id)?'<p class="muted">Adattata sui logaritmi di y (linearizzazione): pesa allo stesso modo gli errori relativi.</p>':id==='ant'?`<p class="muted">Adattata su ${tr==='ln'?'ln':'log₁₀'}(y): x nelle unità che hai inserito (per Antoine di solito °C), y nelle tue unità di pressione.</p>`:tr!=='none'?'<p class="muted">R² e scarti sono calcolati sui valori di y, non sul logaritmo.</p>':'')
  +(M.deg&&pts.length<=M.deg+1?'<p class="muted">Con tanti coefficienti quanti punti la curva li attraversa tutti: R² = 1 non indica una buona previsione.</p>':'')
  +(r.coef.length?`<button type="button" class="ghost" id="rg-copy">Copia coefficienti</button>`:'');
  const cb=$('rg-copy');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.coef.map(([k,v])=>`${k}\t${plain(v)}`).join('\n'));cb.textContent='Copiati';}catch{cb.textContent='Non riuscito';}setTimeout(()=>cb.textContent='Copia coefficienti',1500);};
  chart(pts,r,xn,yn);cmp(xs,ys,id);pred();
 }
-function equation(id,c){
+function equation(id,c,tr='none'){
+ const e=equation0(id,c);if(id==='ant')return $('rg-tr').value==='ln'?e.replace('log₁₀','ln'):e;return tr==='none'?e:e.replace(/^y =/,R.TR[tr].lab+' =');
+}
+function equation0(id,c){
  const v=k=>fmt(c.find(p=>p[0]===k)[1],6),sg=(k,t)=>{const x=c.find(p=>p[0]===k)[1];return `${x<0?' − ':' + '}${fmt(Math.abs(x),6)}${t}`;};
  if(id==='lin'||/^p\d$/.test(id))return 'y = '+v('a')+c.slice(1).map(([k],j)=>sg(k,j?`·x${'²³⁴⁵⁶'[j-1]}`:'·x')).join('');
  if(id==='exp')return `y = ${v('a')}·e^(${v('b')}·x)`;
@@ -79,12 +84,12 @@ function equation(id,c){
 // Suggerimento: la curva con l'R² corretto più alto tra quelle con meno coefficienti dei punti.
 function cmp(xs,ys,sel){
  const el=$('rg-cmp');if(xs.length<3){el.innerHTML='';return;}
- const rows=ids.filter(k=>!R.MODELS[k].interp&&R.MODELS[k].need<xs.length).map(k=>{const r=R.fit(k,xs,ys);return r.err?null:[k,r.stats];}).filter(Boolean);
+ const tr=$('rg-tr').value,rows=ids.filter(k=>!R.MODELS[k].interp&&R.MODELS[k].need<xs.length).map(k=>{const r=R.fit(k,xs,ys,tr);return r.err?null:[k,r.stats];}).filter(Boolean);
  if(!rows.length){el.innerHTML='';return;}
  // A parità (entro 0,0005) vince la curva con meno coefficienti.
  const sc=s=>Number.isFinite(s.adj)?s.adj:s.r2;rows.sort((p,q)=>sc(q[1])-sc(p[1]));
  const top=sc(rows[0][1]),best=rows.filter(r=>sc(r[1])>=top-5e-4).sort((p,q)=>R.MODELS[p[0]].need-R.MODELS[q[0]].need)[0],[k,s]=best;
- el.innerHTML=`<div class="reg-tip"><span>Curva consigliata per questi dati</span><b>${esc(R.MODELS[k].name)}</b><small>${esc(R.MODELS[k].eq)} · R² corretto ${fmt(sc(s),5)}</small>${k===sel?'<small>È quella che hai scelto.</small>':`<button type="button" class="ghost" data-use="${k}">Usa questa curva</button>`}</div><p class="muted">Scelta in base all’R² corretto; preferisci comunque una curva con senso fisico e che non oscilli fuori dai dati.</p>`;
+ el.innerHTML=`<div class="reg-tip"><span>Curva consigliata per questi dati</span><b>${esc(R.MODELS[k].name)}</b><small>${esc(R.form(k,tr))} · R² corretto ${fmt(sc(s),5)}</small>${k===sel?'<small>È quella che hai scelto.</small>':`<button type="button" class="ghost" data-use="${k}">Usa questa curva</button>`}</div><p class="muted">Scelta in base all’R² corretto; preferisci comunque una curva con senso fisico e che non oscilli fuori dai dati.</p>`;
 }
 function pred(){
  const o=$('rg-pred'),tx=$('rg-px').value.trim(),ty=$('rg-py').value.trim();

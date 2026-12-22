@@ -98,3 +98,4 @@ table.sch tbody tr{cursor:pointer}table.sch tr.sel th,table.sch tr.sel td{backgr
 table.mix.reg th.num{width:2.2rem;text-align:center;color:var(--muted)}
 #rg-chart{margin:0}
 .reg-form,.reg-tip{margin:.6rem 0;padding:.7rem .8rem;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.reg-form span,.reg-tip span,.reg-tip small{color:var(--muted);font-size:.85rem}.reg-form b{font-size:1.02rem}.reg-tip{border-left:4px solid var(--accent);background:var(--tint)}.reg-tip b{font-size:1.05rem}.reg-tip button{align-self:flex-start;margin-top:4px}
+.hv-cards.reg-coef{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.hv-cards.reg-coef .big{white-space:normal}.hv-cards.reg-coef .big strong{font-size:1.15rem;overflow-wrap:anywhere}

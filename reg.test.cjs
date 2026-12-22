@@ -15,4 +15,7 @@ near(R.fit('log',xs,xs.map(x=>1+2*Math.log(x))).coef[1][1],2,1e-12);near(R.fit('
 // Interpolazioni: passano per i punti; spline naturale di dati lineari = retta.
 r=R.fit('spl',xs,xs.map(x=>2*x+1));near(r.f(3.5),8,1e-12);r=R.fit('pw',[0,2],[0,4]);near(r.f(1.5),3,1e-12);
 assert.ok(R.fit('pow',[0,1],[1,2]).err);assert.ok(R.fit('p3',[1,2,3],[1,2,3]).err);
+// Adattamento sul logaritmo di y: ln(y) = ln 3 + 0,4·x; con log₁₀ i coefficienti si dividono per ln 10.
+const ye=xs.map(x=>3*Math.exp(.4*x));r=R.fit('lin',xs,ye,'ln');near(r.coef[1][1],.4,1e-12);near(R.fit('lin',xs,ye,'log10').coef[1][1],.4/Math.LN10,1e-12);near(r.stats.r2,1,1e-12);
+assert.equal(R.form('p2','ln'),'ln(y) = a + b·x + c·x²');near(R.fit('ant',T,P,'ln').coef[0][1],8.07131*Math.LN10,1e-6);
 console.log('Test regressione superati.');

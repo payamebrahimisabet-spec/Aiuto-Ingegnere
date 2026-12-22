@@ -39,8 +39,22 @@ const MODELS={
  spl:{name:'Spline cubica naturale (interpolazione)',eq:'cubica a tratti per i punti',need:3,interp:true}
 };
 const L=['a','b','c','d','e','f','g'];
+// Trasformazioni di y: il modello si adatta su g(y) e la curva torna in y con l'inversa.
+const TR={none:{g:y=>y,inv:v=>v,lab:'y'},log10:{g:Math.log10,inv:v=>10**v,lab:'log₁₀(y)'},ln:{g:Math.log,inv:Math.exp,lab:'ln(y)'}};
+// Modelli in cui la trasformazione di y è già nella forma (o la scelta riguarda solo la base del logaritmo, Antoine).
+const OWN={exp:1,pow:1,arr:1};
+function form(id,tr='none'){
+ const M=MODELS[id];if(M.interp||OWN[id])return M.eq;
+ if(id==='ant')return `${tr==='ln'?'ln':'log₁₀'}(y) = A − B/(C + x)`;
+ return M.eq.replace(/^y =/,TR[tr].lab+' =');
+}
 // Adatta il modello; restituisce {f, coef:[[nome,valore]], err} oppure {err}.
-function fit(id,xs,ys){
+function fit(id,xs,ys,tr='none'){
+ if(tr!=='none'&&!OWN[id]&&id!=='ant'){
+  if(!ys.every(v=>v>0))return {err:'Per adattare il logaritmo di y servono y > 0.'};
+  const T=TR[tr],r=fit(id,xs,ys.map(T.g),'none');if(r.err)return r;
+  const g=r.f,f=x=>T.inv(g(x));return {f,coef:r.coef,stats:stats(xs,ys,f,r.coef.length?r.coef.length-1:0),model:MODELS[id],tr};
+ }
  const M=MODELS[id],n=xs.length;
  if(n<M.need)return {err:`Servono almeno ${M.need} punti.`};
  if(new Set(xs).size<Math.min(n,M.need))return {err:'Servono valori di x diversi tra loro.'};
@@ -53,7 +67,7 @@ function fit(id,xs,ys){
  else if(id==='inv'){if(xs.some(x=>x===0))return {err:'Serve x ≠ 0.'};const c=lsq(xs.map(x=>[1,1/x]),ys);f=x=>c[0]+c[1]/x;coef=[['a',c[0]],['b',c[1]]];}
  else if(id==='arr'){if(!pos(ys)||xs.some(x=>x===0))return {err:'Servono y > 0 e x ≠ 0.'};const c=lsq(xs.map(x=>[1,1/x]),ys.map(Math.log));f=x=>Math.exp(c[0]+c[1]/x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
  else if(id==='ant'){
-  if(!pos(ys))return {err:'Serve y > 0.'};const ly=ys.map(Math.log10),xmin=Math.min(...xs),xmax=Math.max(...xs);
+  if(!pos(ys))return {err:'Serve y > 0.'};const LG=tr==='ln'?Math.log:Math.log10,EX=tr==='ln'?Math.exp:v=>10**v,ly=ys.map(LG),xmin=Math.min(...xs),xmax=Math.max(...xs);
   // Per C fissato il modello è lineare in A e B; C si cerca con la sezione aurea in un intervallo ampio.
   const at=C=>{const c=lsq(xs.map(x=>[1,-1/(C+x)]),ly);if(!c)return [Infinity];return [sum(xs.map((x,i)=>(ly[i]-c[0]+c[1]/(C+x))**2)),c];};
   const span=Math.max(xmax-xmin,1),lo0=-xmin+span*1e-3,hi0=-xmin+span*1e3;
@@ -61,7 +75,7 @@ function fit(id,xs,ys){
   let a=Math.max(lo0,bc-(hi0-lo0)/150),b=Math.min(hi0,bc+(hi0-lo0)/150);const g=(Math.sqrt(5)-1)/2;
   for(let k=0;k<120;k++){const c1=b-g*(b-a),c2=a+g*(b-a);if(at(c1)[0]<at(c2)[0])b=c2;else a=c1;}
   const C=(a+b)/2,[,c]=at(C);if(!c)return {err:'Antoine non converge con questi dati.'};
-  f=x=>10**(c[0]-c[1]/(C+x));coef=[['A',c[0]],['B',c[1]],['C',C]];
+  f=x=>EX(c[0]-c[1]/(C+x));coef=[['A',c[0]],['B',c[1]],['C',C]];
  }
  else if(id==='pw'||id==='spl'){
   const o=xs.map((x,i)=>[x,ys[i]]).sort((p,q)=>p[0]-q[0]);
@@ -77,7 +91,7 @@ function fit(id,xs,ys){
   coef=[];
  }
  const p=M.interp?0:coef.length-1;
- return {f,coef,stats:stats(xs,ys,f,p),model:M};
+ return {f,coef,stats:stats(xs,ys,f,p),model:M,tr:id==='ant'?tr:'none'};
 }
 // x per un y dato, per bisezione nell'intervallo [a, b] (prende la prima radice trovata).
 function solveX(f,y,a,b){
@@ -85,6 +99,6 @@ function solveX(f,y,a,b){
  for(let k=1;k<=N;k++){const x=a+(b-a)*k/N,fx=f(x)-y;if(Number.isFinite(fa)&&Number.isFinite(fx)&&(fa===0||fa*fx<=0)){let lo=pa,hi=x,flo=fa;for(let i=0;i<80;i++){const m=(lo+hi)/2,fm=f(m)-y;if((fm>0)===(flo>0)){lo=m;flo=fm;}else hi=m;}return (lo+hi)/2;}pa=x;fa=fx;}
  return null;
 }
-const api={MODELS,lsq,fit,solveX,stats};
+const api={TR,OWN,form,MODELS,lsq,fit,solveX,stats};
 if(typeof module!=='undefined')module.exports=api;else window.aiutoReg=api;
 })();
