@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-// Sezioni aggiuntive dei moduli 3 e 4: calcolo PQ / TQ (acqua e ammoniaca) e desurriscaldatore (solo acqua).
+// Sezioni aggiuntive dei moduli 3 e 4: calcolo PQ / TQ (acqua e ammoniaca) e miscela (solo acqua).
 const F=aiutoFluid,$=id=>document.getElementById(id),WATER=document.body.dataset.fluid==='h2o',KEY='aiuto-flash-'+(WATER?'h2o':'nh3');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
@@ -24,12 +24,12 @@ function num(id,check){
 }
 const NAME=WATER?'acqua':'ammoniaca',PMIN=F.psat(F.TMIN+0.01),PCm=F.PC;
 
-/* Calcolo PQ / TQ: stato bifasico da pressione o temperatura e titolo */
+/* Calcolo PQ / TQ: stato bifasico da pressione o temperatura e duty */
 $('s-pq').innerHTML=`<section class="panel"><h2>Calcolo PQ / TQ · ${NAME}</h2><form autocomplete="off"><div class="mix-top">
-${select('q-mode','Calcolo',[['pq','PQ · pressione e titolo'],['tq','TQ · temperatura e titolo']],'pq')}
+${select('q-mode','Calcolo',[['pq','PQ · pressione e duty'],['tq','TQ · temperatura e duty']],'pq')}
 ${field('q-p','Pressione',Object.keys(PU),'bara')}
 ${field('q-t','Temperatura',['°C'],'°C')}
-${field('q-x','Titolo del vapore · Q',['%'],'%')}</div>
+${field('q-x','Duty · Q',['%'],'%')}</div>
 <div id="q-out" aria-live="polite"></div></form></section>`;
 function runPQ(){
  const pq=$('q-mode').value==='pq',out=$('q-out');$('q-p-box').hidden=!pq;$('q-t-box').hidden=pq;
@@ -38,19 +38,19 @@ function runPQ(){
  const t=pq?0:num('q-t',v=>v<=TMn?'Sotto il punto triplo.':v>=TC?`Oltre la temperatura critica (${fix(TC,2)} °C).`:'');
  const x=num('q-x',v=>v<0||v>100?'Serve un valore da 0 a 100%.':'');save();
  if([p,t,x].some(v=>Number.isNaN(v))){out.innerHTML='<p class="muted">Correggi i campi in rosso.</p>';return;}
- if(p==null||t==null||x==null){out.innerHTML=`<p class="muted">Inserisci ${pq?'pressione':'temperatura'} e titolo.</p>`;return;}
+ if(p==null||t==null||x==null){out.innerHTML=`<p class="muted">Inserisci ${pq?'pressione':'temperatura'} e duty.</p>`;return;}
  let s;try{s=pq?F.saturation({p:toMPa(p,u),x:x/100}):F.saturation({T:t+273.15,x:x/100});}catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
  const m=s.m,f=s.f,g=s.g;
  out.innerHTML=`<div class="hv-cards">${pq?card('Temperatura di saturazione',fix(s.T-273.15,2),'°C'):card('Pressione di saturazione',fmt(s.p*10,5),'bara')}${card('Entalpia · h',fmt(m.h,6),'kJ/kg')}${card('Entropia · s',fmt(m.s,5),'kJ/(kg·K)')}${card('Densità · ρ',fmt(m.rho,5),'kg/m³')}</div>`
  +list([[pq?'Pressione':'Temperatura',pq?fmt(s.p*10,5)+' bara':fix(s.T-273.15,2)+' °C',''],['Volume specifico · v',fmt(m.v,5),'m³/kg'],['Energia interna · u',fmt(m.u,6),'kJ/kg'],['Entalpia liquido · hf',fmt(f.h,6),'kJ/kg'],['Entalpia vapore · hg',fmt(g.h,6),'kJ/kg'],['Calore latente · hfg',fmt(g.h-f.h,6),'kJ/kg'],['Entropia liquido · sf',fmt(f.s,5),'kJ/(kg·K)'],['Entropia vapore · sg',fmt(g.s,5),'kJ/(kg·K)'],['Densità liquido · ρf',fmt(1/f.v,5),'kg/m³'],['Densità vapore · ρg',fmt(1/g.v,5),'kg/m³']])
- +'<p class="muted">Miscela in equilibrio: φ = φf + Q·(φg − φf) per h, s, u, v. Q = 0: liquido saturo; Q = 100%: vapore saturo.</p>';
+ +'<p class="muted">Miscela in equilibrio: φ = φf + Q·(φg − φf) per h, s, u, v, con Q = duty (frazione di vapore in massa). Q = 0: liquido saturo; Q = 100%: vapore saturo.</p>';
 }
 
 /* Miscelazione di correnti (solo acqua) */
 if(WATER){
  const ST=[['t','Temperatura nota'],['sv','Vapore saturo'],['sl','Liquido saturo']];
- const stream=n=>`<h3>Corrente ${n}</h3><div class="mix-top">${select(`m${n}-s`,'Stato',ST,n===1?'t':'t')}${field(`m${n}-p`,'Pressione',Object.keys(PU),'bara')}${field(`m${n}-t`,'Temperatura',['°C'],'°C')}${field(`m${n}-m`,'Portata',['kg/h'],'kg/h')}</div>`;
- $('s-mix').innerHTML=`<section class="panel"><h2>Desurriscaldatore · acqua e vapore</h2><form autocomplete="off"><div class="mix-top">${select('mx-mode','Calcolo',[['t','Stato finale della miscela'],['m2','Portata 2 per avere una temperatura finale']],'t')}</div>
+ const stream=n=>`<h3>Corrente ${n} (${n===1?'vapore':'acqua liquida'})</h3><div class="mix-top">${select(`m${n}-s`,'Stato',n===1?ST.slice(0,2):[ST[0],ST[2]],'t')}${field(`m${n}-p`,'Pressione',Object.keys(PU),'bara')}${field(`m${n}-t`,'Temperatura',['°C'],'°C')}${field(`m${n}-m`,'Portata',['kg/h'],'kg/h')}</div>`;
+ $('s-mix').innerHTML=`<section class="panel"><h2>Miscela · acqua e vapore</h2><form autocomplete="off"><div class="mix-top">${select('mx-mode','Calcolo',[['t','Stato finale della miscela'],['m2','Portata 2 per avere una temperatura finale']],'t')}</div>
  ${stream(1)}${stream(2)}<h3>Miscela</h3><div class="mix-top">${field('mx-p','Pressione della miscela',Object.keys(PU),'bara',true)}${field('mx-t','Temperatura finale voluta',['°C'],'°C')}</div>
  <div id="mx-out" aria-live="polite"></div></form></section>`;
 }
@@ -82,12 +82,12 @@ function runMix(){
  try{
   if(mode==='t'){
    const h=(m1*a.h+m2*b.h)/(m1+m2),s=finalState(P,h);
-   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',fix(s.T-273.15,2),'°C')}${card(s.x!=null?'Titolo del vapore':'Stato',s.x!=null?fix(s.x*100,2):(s.T<(P<PCm?F.tsat(P):0)?'Liquido':'Vapore'),s.x!=null?'%':'')}</div>`
+   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',fix(s.T-273.15,2),'°C')}${card(s.x!=null?'Duty del vapore':'Stato',s.x!=null?fix(s.x*100,2):(s.T<(P<PCm?F.tsat(P):0)?'Liquido':'Vapore'),s.x!=null?'%':'')}</div>`
    +list([['Portata totale',fmt(m1+m2,6),'kg/h'],['Entalpia della miscela',fmt(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${fix(a.T-273.15,2)} °C, ${fmt(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${fix(b.T-273.15,2)} °C, ${fmt(b.h,5)} kJ/kg`,'']])+warn
    +'<p class="muted">Miscelazione adiabatica: h = (m₁·h₁ + m₂·h₂)/(m₁ + m₂), stato finale alla pressione della miscela.</p>';
   }else{
    const T=tf+273.15;let hT;
-   if(P<PCm&&Math.abs(T-F.tsat(P))<0.01){out.innerHTML='<p class="muted">La temperatura voluta coincide con la saturazione: indica un titolo, non una temperatura.</p>';return;}
+   if(P<PCm&&Math.abs(T-F.tsat(P))<0.01){out.innerHTML='<p class="muted">La temperatura voluta coincide con la saturazione: indica un duty, non una temperatura.</p>';return;}
    hT=F.single(T,P).h;
    const need=m1*(a.h-hT)/(hT-b.h);
    if(!(need>0)){out.innerHTML=`<div class="spec-verdict bad"><b>✗ Con queste correnti non si arriva a ${fix(tf,1)} °C:</b> la temperatura voluta deve stare tra quelle delle due correnti.</div>`+warn;return;}
