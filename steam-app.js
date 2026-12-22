@@ -166,10 +166,12 @@ function render(cols,title,note){
  for(const c of cols)c.o.pa=c.o.p;
  const value=(k,o)=>k==='x'?(o.x===undefined?'—':short(o.x)):k==='T'||k==='p'||k==='pa'?fmt(u[k][1](o[k]),6):u[k]?(o[k]===undefined?'—':fmt(u[k][1](o[k]))):fmt(o[k]);
  const cell=(k,o)=>o.x!==undefined&&o.x>0&&o.x<1&&k==='jt'?value(k,o)+'<sup>*</sup>':value(k,o);
- results.innerHTML=`<div class="state-card"><strong>${title}</strong><span>${note}</span></div><div class="table-scroll"><table class="props${many?' many':''}"><thead><tr><th scope="col">Proprietà</th>${cols.map(c=>`<th scope="col">${c.name}</th>`).join('')}</tr></thead>${list.map(([group,rows])=>`<tbody><tr class="group"><th colspan="${cols.length+1}" scope="rowgroup">${group}</th></tr>${rows.map(([k,sym,name,unit])=>`<tr><th scope="row"><div class="prop"><b class="sym">${sym}</b><span>${name}<small>${unit?'adimensionale':u[k][0]}</small></span></div></th>${cols.map(c=>`<td>${cell(k,c.o)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table></div>`+
+ results.innerHTML=`<div class="state-card"><strong>${title}</strong><span>${note}</span></div><div class="table-scroll"><table class="props${many?' many':''}"><thead><tr><th scope="col">Proprietà</th>${cols.map(c=>`<th scope="col">${c.name}</th>`).join('')}</tr></thead>${list.map(([group,rows])=>`<tbody><tr class="group"><th colspan="${cols.length+1}" scope="rowgroup">${group}</th></tr>${rows.map(([k,sym,name,unit])=>`<tr><th scope="row"><div class="prop"><b class="sym">${sym}</b><span>${name}<small>${unit?'adimensionale':u[k][0]}</small></span></div></th>${cols.map(c=>`<td>${cell(k,c.o)}${k==='k'&&c.o.kAlt?`<small class="alt">Tufeu 1984: ${fmt(u.k[1](c.o.kAlt))}</small>`:''}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table></div>`+
  (many?'<p class="muted">— : per la miscela proprietà non applicabile. A P costante la T non cambia, quindi cp, β e κT sono infiniti; per le altre usa i valori delle due fasi. * Lungo la saturazione: dT/dP.</p>'
   :cols[0].o.sigma===undefined?'<p class="muted">La tensione superficiale esiste solo in saturazione, dove liquido e vapore convivono.</p>':'');
- table=[[ 'Proprietà','Simbolo','Unità',...cols.map(c=>c.name)],...list.flatMap(([,rows])=>rows.map(([k,sym,name,unit])=>[name,sym,unit||u[k][0],...cols.map(c=>{const n=k==='x'?c.o.x:u[k]?(c.o[k]===undefined?undefined:u[k][1](c.o[k])):c.o[k];return Number.isFinite(n)?String(Number(n.toPrecision(7))).replace('.',','):'';})]))].map(r=>r.join('\t')).join('\n');
+ table=[[ 'Proprietà','Simbolo','Unità',...cols.map(c=>c.name)],...list.flatMap(([,rows])=>rows.map(([k,sym,name,unit])=>[name,sym,unit||u[k][0],...cols.map(c=>{const n=k==='x'?c.o.x:u[k]?(c.o[k]===undefined?undefined:u[k][1](c.o[k])):c.o[k];return Number.isFinite(n)?String(Number(n.toPrecision(7))).replace('.',','):'';})])),
+  ...(cols.some(c=>c.o.kAlt)?[['Conduttività termica (Tufeu 1984)','λ',u.k[0],...cols.map(c=>c.o.kAlt?String(Number(u.k[1](c.o.kAlt).toPrecision(7))).replace('.',','):'')]]:[]),
+  ...(S.model?[['Equazione di stato','','',S.model==='95'?'IAPWS-95':'IAPWS-IF97']]:[])].map(r=>r.join('\t')).join('\n');
  copy.hidden=false;
 }
 function warnings(o){
@@ -256,5 +258,14 @@ form.addEventListener('change',e=>{
  if(k||e.target===system||e.target===punit||e.target===state){build();run();}
 });
 copy.addEventListener('click',async()=>{const t=copy.textContent;try{await navigator.clipboard.writeText(table);copy.textContent='Copiato: incolla in Excel';}catch{copy.textContent='Copia non riuscita';}setTimeout(()=>copy.textContent='Copia tabella',2000);});
+// Modulo 3: scelta della formulazione, valida per tutte le sezioni della pagina.
+const eos=$('eos');
+if(eos){
+ const NOTE={if97:'Standard per uso industriale. Oltre circa 200 bar, vicino a 374 °C, usa IAPWS-95.','95':'Più accurata vicino al punto critico (220,64 bar, 373,9 °C). Da 0 a 1000 °C e fino a 1000 bar.'};
+ const apply=()=>{S.setModel(eos.value);$('eos-note').textContent=NOTE[eos.value];};
+ try{if(localStorage.getItem('aiuto-h2o-eos')==='95')eos.value='95';}catch{}
+ apply();
+ eos.addEventListener('change',()=>{apply();try{localStorage.setItem('aiuto-h2o-eos',eos.value);}catch{}build();run();document.dispatchEvent(new Event('eos'));});
+}
 build();run();
 })();

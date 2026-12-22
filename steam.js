@@ -89,10 +89,15 @@ function viscosity(rho,T){
 // IAPWS R15-11 con il termine critico nella forma industriale.
 const ZR=[[.310559006,[6.53786807199516,-5.61149954923348,3.39624167361325,-2.27492629730878,10.2631854662709,1.97815050331519]],[.776397516,[6.52717759281799,-6.30816983387575,8.08379285492595,-9.82240510197603,12.1358413791395,-5.54349664571295]],[1.242236025,[5.35500529896124,-3.96415689925446,8.91990208918795,-12.033872950579,9.19494865194302,-2.16866274479712]],[1.863354037,[1.55225959906681,.464621290821181,8.93237374861479,-11.0321960061126,6.1678099993336,-.965458722086812]],[Infinity,[1.11999926419994,.595748562571649,9.8895256507892,-10.325505114704,4.66861294457414,-.503243546373828]]];
 const LAM=[[1.60397357,-.646013523,.111443906,.102997357,-.0504123634,.00609859258],[2.33771842,-2.78843778,1.53616167,-.463045512,.0832827019,-.00719201245],[2.19650529,-4.54580785,3.55777244,-1.40944978,.275418278,-.0205938816],[-1.21051378,1.60812989,-.621178141,.0716373224,0,0],[-2.720337,4.57586331,-3.18369245,1.1168348,-.19268305,.012913842]];
-function conductivity(o,mu){
- const t=o.T/TC,d=o.rho/RHOC;
+// Conduttività senza il contributo critico, W/(m·K).
+function background(rho,T){
+ const t=T/TC,d=rho/RHOC;
  const l0=Math.sqrt(t)/[2.443221e-3,1.323095e-2,6.770357e-3,-3.454586e-3,4.096266e-4].reduce((s,x,i)=>s+x/t**i,0);
  const l1=Math.exp(d*LAM.reduce((s,row,i)=>s+(1/t-1)**i*row.reduce((q,n,j)=>q+n*(d-1)**j,0),0));
+ return l0*l1/1000;
+}
+function conductivity(o,mu){
+ const t=o.T/TC,d=o.rho/RHOC;
  const zr=1/ZR.find(r=>d<=r[0])[1].reduce((s,x,i)=>s+x*d**i,0), zeta=o.rho*o.kT*PC/RHOC;
  const dx=Math.max(0,d*(zeta-zr*1.5/t)), y=.13*(dx/.06)**(.63/1.239)/.4;
  let l2=0;
@@ -100,7 +105,7 @@ function conductivity(o,mu){
   const k=o.cv/o.cp, Z=2/Math.PI/y*((1-k)*Math.atan(y)+k*y-(1-Math.exp(-1/(1/y+y*y/3/d/d))));
   l2=177.8514*d*(o.cp/.46151805)*t/(mu*1e6)*Z;
  }
- return (l0*l1+l2)/1000;
+ return background(o.rho,o.T)+l2/1000;
 }
 const tension=T=>{const t=1-Math.min(T,TC)/TC;return .2358*t**1.256*(1-.625*t);}; // IAPWS R1-76(2014)
 function dielectric(rho,T){ // IAPWS R8-97
@@ -131,6 +136,8 @@ function saturation({T,p,x}){
  if(T===undefined)T=Math.min(TC,tsat(p));else p=Math.min(PC,psat(T));
  const f=single(T,p,'liquid'),g=single(T,p,'vapor'),sigma=tension(T);
  f.x=0;g.x=1;f.sigma=g.sigma=sigma;
+ // Sul punto critico cp, β, κT e λ divergono: non hanno un valore finito da mostrare.
+ if(TC-T<2.1e-3)for(const o of [f,g])for(const k of ['cp','cv','gamma','alpha','kT','jt','k','pr'])o[k]=undefined;
  if(x===undefined)return {T,p,f,g};
  const m={T,p,x,sigma};
  for(const k of ['v','h','s','u','a','g'])m[k]=f[k]+x*(g[k]-f[k]);
@@ -142,14 +149,14 @@ const ui={
  pmax:T=>T>T25?50:100,low:'a 0 °C',chart:{Tmax:923.15,smax:10,labels:[['Bifasico',4.9,400],['Liquido',1.6,610],['Vapore',8.6,560]]},
  notes(o,show){
   const w=[];
-  if(Math.abs(o.T-TC)<10&&Math.abs(o.p-PC)<3)w.push('Sei a ridosso del punto critico: cp, cv, β e κT possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95 (fino al 50% proprio sul punto critico), il calore di evaporazione del 3–40%, la densità fino al 3%. Restano entro l’1% pressione di saturazione, h e s.');
-  else if(Math.abs(o.T-TC)<20&&Math.abs(o.p-PC)<5)w.push('Sei vicino al punto critico: cp, cv, β e κT possono scostarsi fino a circa il 7% dalla formulazione scientifica IAPWS-95; h, s e densità restano entro l’1%.');
+  if(Math.abs(o.T-TC)<10&&Math.abs(o.p-PC)<3)w.push('Sei a ridosso del punto critico: cp, cv, β e κT possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95 (fino al 50% proprio sul punto critico), il calore di evaporazione del 3–40%, la densità fino al 3%. Restano entro l’1% pressione di saturazione, h e s. Per questa zona scegli IAPWS-95 in alto.');
+  else if(Math.abs(o.T-TC)<20&&Math.abs(o.p-PC)<5)w.push('Sei vicino al punto critico: cp, cv, β e κT possono scostarsi fino a circa il 7% dalla formulazione scientifica IAPWS-95; h, s e densità restano entro l’1%. Per più accuratezza scegli IAPWS-95 in alto.');
   if(o.p<.02&&o.T<353.15&&o.rho<1&&(o.x===undefined||o.x===1))w.push('μJT del vapore freddo a bassissima pressione è incerto del 5–10% circa.');
   if(o.T>1173.15)w.push(`Viscosità, conduttività e Prandtl non sono dati: le correlazioni IAPWS arrivano a ${show('T',1173.15)}.`);
   if(o.T>873.15)w.push(`La costante dielettrica non è data: la correlazione IAPWS arriva a ${show('T',873.15)}.`);
   return w;
  }
 };
-const api={ui,R,TC,PC,TMIN,TMAX,T25,PMIN,psat,tsat,single,saturation,valid,region1,region2,region3,region5,viscosity,conductivity,tension,dielectric};
+const api={ui,R,TC,PC,TMIN,TMAX,T25,PMIN,psat,tsat,single,saturation,valid,region1,region2,region3,region5,viscosity,conductivity,background,tension,dielectric};
 if(node)module.exports=api;else{root.aiutoFluid=api;(root.aiutoFluids??={}).h2o=api;}
 })(globalThis);

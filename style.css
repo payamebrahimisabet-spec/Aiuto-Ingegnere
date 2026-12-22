@@ -103,3 +103,5 @@ table.mix.reg th.num{width:2.2rem;text-align:center;color:var(--muted)}
 .brand img{width:40px;height:40px;border-radius:9px}
 .num-guard{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;background:#8a1c12;color:#fff;padding:12px 14px;border-radius:12px;font-weight:650;text-align:center}.num-guard[hidden]{display:none}
 .hv-cards .big{white-space:normal;overflow-wrap:anywhere}
+
+.eos{margin-bottom:18px}.eos label{margin-top:0}.eos .muted{margin-bottom:0}.props td .alt{display:block;font-weight:500;font-size:.78rem;color:var(--muted);white-space:normal}

@@ -164,5 +164,6 @@ document.addEventListener('change',e=>{const s=e.target.closest('#s-pq,#s-mix');
  if(id==='mx-mu'&&MU[old])cv(['m1-m','m2-m'],v=>v*MU[old]/MU[nw]);
  mem[id]=nw;save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=['pq',...(WATER?['mix']:[])].includes(h)?h:'prop';for(const x of ['prop','pq','mix']){const el=$('s-'+x);if(el)el.hidden=x!==k;}for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
+document.addEventListener('eos',()=>{runPQ();runMix();});
 addEventListener('hashchange',go);go();runPQ();runMix();
 })();

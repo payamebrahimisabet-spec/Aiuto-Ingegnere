@@ -80,6 +80,8 @@ function viscosity(rho,T){
  return 1e-6*(e0*(1+B*.602214076*.2957**3*rho/M)+D);
 }
 const NA=6.02214076e23,KB=1.380649e-23;
+// Tufeu et al. (1984), senza contributo critico: solo confronto per il liquido freddo, dove è un'estrapolazione.
+const tufeu=(r,T)=>.03589-.000175*T+4.551e-7*T*T+1.685e-10*T**3-4.828e-13*T**4+.00016207*r+1.2038e-6*r*r-2.3139e-9*r**3+3.2749e-12*r**4;
 function conductivity(o,mu,parts){
  const t=o.T/TC,d=o.rho/RHOC,l0=1e-3*(86.9294-170.5502*t+608.0287*t*t-100.9764*t**3+85.1986*t**4)/(4.68994+9.21307*t-1.53637*t*t+t**3);
  const B1=[.103432,-.112597,.233301,-.112536,.0141129],B2=[-.0283976,.048252,-.0644124,.00529376,.00891203];
@@ -96,6 +98,7 @@ const tension=T=>{const t=Math.max(0,1-T/405.4);return .1028*t**1.211-.09453*t**
 const dielectric=T=>66.756-.24696*T+2.5913e-4*T*T; // liquido, 238–323 K
 function transport(o){
  o.mu=viscosity(o.rho,o.T);o.nu=o.mu/o.rho;o.k=conductivity(o,o.mu);o.pr=1000*o.mu*o.cp/o.k;
+ if(o.T<283.15&&o.rho>500)o.kAlt=tufeu(o.rho,o.T); // secondo valore di λ per il liquido freddo, dove i dati sono discordi
  if(o.rho>RHOC&&o.T>=238&&o.T<=323.15&&o.p<=10)o.eps=dielectric(o.T);
  return o;
 }
@@ -108,6 +111,8 @@ function saturation({T,p,x}){
  if(T===undefined)T=tsat(p);else p=psat(T);
  const f=single(T,p,'liquid'),g=single(T,p,'vapor'),sigma=tension(T);
  f.x=0;g.x=1;f.sigma=g.sigma=sigma;
+ // Sul punto critico cp, β, κT e λ divergono: non hanno un valore finito da mostrare.
+ if(TC-T<2.1e-3)for(const o of [f,g])for(const k of ['cp','cv','gamma','alpha','kT','jt','k','pr'])o[k]=undefined;
  if(x===undefined)return {T,p,f,g};
  const m={T,p,x,sigma};
  for(const k of ['v','h','s','u','a','g'])m[k]=f[k]+x*(g[k]-f[k]);
@@ -119,7 +124,7 @@ const ui={
  notes(o,show){
   const w=[];
   if(Math.abs(o.T-TC)<4&&Math.abs(o.p-PC)<1)w.push('Sei vicino al punto critico: cp, β, κT e λ cambiano moltissimo e hanno incertezza maggiore.');
-  if(o.T<283.15&&o.rho>500&&(o.x===undefined||o.x===0))w.push('λ del liquido freddo è incerta: la correlazione NIST 2018 usata qui dà valori più bassi di quella classica (Tufeu 1984), circa del 5% a 5 °C, 11% a −23 °C e 24% a −73 °C.');
+  if(o.T<283.15&&o.rho>500&&(o.x===undefined||o.x===0))w.push('λ del liquido freddo è incerta: i dati sperimentali sono discordi. Il valore principale è la correlazione NIST 2018; sotto trovi quello di Tufeu (1984), più alto. Pr usa il valore NIST.');
   if(o.p>5&&o.T<TMIN+o.p/12)w.push(`A questa pressione l’ammoniaca potrebbe essere solida: la solidificazione è stimata intorno a ${show('T',TMIN+o.p/12,4)}. L’equazione descrive solo il fluido.`);
   if(o.T>680||o.p>80)w.push(`La conduttività è estrapolata: la correlazione è validata fino a ${show('T',680)} e ${show('p',80)}.`);
   if(o.p>50)w.push(`La viscosità è estrapolata: la correlazione è validata fino a ${show('p',50)}.`);

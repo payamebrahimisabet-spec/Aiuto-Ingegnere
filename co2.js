@@ -126,6 +126,8 @@ function saturation({T,p,x}){
  if(T===undefined)T=tsat(p);else p=psat(T);
  const f=single(T,p,'liquid'),g=single(T,p,'vapor'),sigma=tension(T);
  f.x=0;g.x=1;f.sigma=g.sigma=sigma;
+ // Sul punto critico cp, β, κT e λ divergono: non hanno un valore finito da mostrare.
+ if(TC-T<2.1e-3)for(const o of [f,g])for(const k of ['cp','cv','gamma','alpha','kT','jt','k','pr'])o[k]=undefined;
  if(x===undefined)return {T,p,f,g};
  const m={T,p,x,sigma};
  for(const k of ['v','h','s','u','a','g'])m[k]=f[k]+x*(g[k]-f[k]);
