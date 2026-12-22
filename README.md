@@ -1,10 +1,10 @@
-# Farnsworth v1.4.1
+# Farnsworth v1.4.2
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`co2.html`): proprietà della CO₂. Modulo 06 (`calcoli.html`): calcoli vari. Modulo 07 (`potere.html`): potere calorifico. Modulo 08 (`tubi.html`): tubazioni. Modulo 09 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
-Estrai tutti i file e apri `index.html` in un browser. Nel modulo 02 le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: in mm un valore come `1.500` è segnalato come ambiguo. Le quote comuni si conservano quando cambi geometria.
+Estrai tutti i file e apri `index.html` in un browser. Nel modulo 02 le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: un valore come `1.500` è segnalato come ambiguo in tutti i moduli. Le quote comuni si conservano quando cambi geometria.
 
 ## Geometrie e convenzioni
 
@@ -54,13 +54,14 @@ Per i fondi bombati, il disegno e il motore condividono il profilo parametrico i
 
 ## Modulo 03 · Proprietà H₂O
 
-Formulazione IAPWS-IF97, base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Ogni unità di pressione si sceglie assoluta o relativa (bara, barg, psia, psig…); il calcolo converte sempre in assoluta, con pressione atmosferica modificabile (standard 1,01325 bar).
+Formulazione a scelta: IAPWS-95 (`iapws95.js`), più accurata vicino al punto critico, oppure IAPWS-IF97, predefinita e base delle *ASME International Steam Tables for Industrial Use*. Stati: liquido o vapore saturo a P o T nota, bifasico a titolo noto, surriscaldato, sottoraffreddato, oppure riconoscimento automatico da T e P. Ogni unità di pressione si sceglie assoluta o relativa (bara, barg, psia, psig…); il calcolo converte sempre in assoluta, con pressione atmosferica modificabile (standard 1,01325 bar).
 
 Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, energia interna, Helmholtz, Gibbs, cp, cv, cp/cv, espansione termica, compressibilità isoterma, Joule-Thomson, viscosità dinamica e cinematica, conduttività, Prandtl, tensione superficiale, costante dielettrica. Sistemi di unità: metrico, SI, tecnico, US e misto, con pressione, temperatura, lunghezza, energia e massa a scelta. Negli stati saturi si scrive T oppure P e l’altra si calcola.
 
-- Campo: 0–800 °C fino a 100 MPa, 800–2000 °C fino a 50 MPa. Trasporto fino a 900 °C (IAPWS R12-08 e R15-11, forma industriale), dielettrica fino a 600 °C (R8-97), tensione superficiale in saturazione (R1-76).
+- Campo IF97: 0–800 °C fino a 100 MPa, 800–2000 °C fino a 50 MPa. Trasporto fino a 900 °C (IAPWS R12-08 e R15-11, forma industriale), dielettrica fino a 600 °C (R8-97), tensione superficiale in saturazione (R1-76).
 - Nella regione 3 la densità si ricava per bisezione dall'equazione di base, non dalle equazioni inverse approssimate.
-- Entro circa 5 K dal punto critico le proprietà derivate possono scostarsi di oltre il 10% da IAPWS-95: l'app lo segnala.
+- Campo IAPWS-95: 0–1000 °C fino a 100 MPa, con i contributi critici completi di viscosità e conduttività.
+- Vicino al punto critico le proprietà derivate di IF97 possono scostarsi di oltre il 10% da IAPWS-95: l'app lo segnala.
 - `steam-data.js` contiene i coefficienti, `steam.js` il motore, `steam-app.js` l'interfaccia, `steam.test.cjs` i valori di verifica pubblicati da IAPWS.
 
 ## Modulo 01 · Unità di misura
@@ -69,24 +70,24 @@ Proprietà: T, P, titolo, volume specifico, densità, Z, entalpia, entropia, ene
 
 ## Modulo 04 · Ammoniaca
 
-Stessa interfaccia del modulo 03 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido.
+Stessa interfaccia del modulo 03 (`steam-app.js`), con il motore `ammonia.js`: equazione di stato NIST di Gao, Wu, Bell, Harvey e Lemmon (JPCRD 52, 013102, 2023); viscosità e conduttività di Monogenidou, Assael e Huber (JPCRD 47, 023102 e 043101, 2018); tensione superficiale di Mulero et al. (2012). Campo: dal punto triplo (195,49 K) a 725 K, fino a 100 MPa. Riferimento: h = s = 0 per il liquido saturo al punto triplo. La costante dielettrica è indicativa e solo per il liquido. Sotto 10 °C la conduttività del liquido è data anche con la correlazione di Tufeu et al. (1984), perché i dati sperimentali sono discordi.
 
 La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `ammonia.test.cjs` contiene i valori di controllo pubblicati per il trasporto e le verifiche di coerenza.
 
-## Modulo 05 · Calcoli vari
+## Modulo 06 · Calcoli vari
 
-- **5.1 Costante R** nelle unità scelte, come pressione × volume o come energia.
-- **5.2 Portata di gas** volumetrica ⇄ massica: volume effettivo, normale, standard o standard US; densità nota, massa molare con Z = 1 o Z noto, Peng-Robinson, oppure uno dei 18 gas in elenco.
-- **5.3 Viscosità** cinematica ⇄ dinamica.
-- **5.4 Reynolds**, regime di moto, fattore di attrito (Colebrook-White), perdita di carico distribuita e punto operativo sul diagramma di Moody.
-- **5.5 Composizione** molare ⇄ in massa, con massa molare calcolata dalla formula (pesi atomici IUPAC) o dal nome comune, massa molare media e portate per componente. Input e risultati stanno nella stessa tabella; si può incollare da Excel.
-- **5.6 Interpolazione** semplice (lineare o logaritmica, anche inversa) e doppia.
+- **6.1 Costante R** nelle unità scelte, come pressione × volume o come energia.
+- **6.2 Portata di gas** volumetrica ⇄ massica: volume effettivo, normale, standard o standard US; densità nota, massa molare con Z = 1 o Z noto, Peng-Robinson, oppure uno dei 18 gas in elenco (H₂O, NH₃ e CO₂ con le equazioni di riferimento, gli altri con Peng-Robinson).
+- **6.3 Viscosità** cinematica ⇄ dinamica.
+- **6.4 Reynolds**, regime di moto, fattore di attrito (Colebrook-White), perdita di carico distribuita e punto operativo sul diagramma di Moody.
+- **6.5 Composizione** molare ⇄ in massa, con massa molare calcolata dalla formula (pesi atomici IUPAC) o dal nome comune, massa molare media e portate per componente. Input e risultati stanno nella stessa tabella; si può incollare da Excel.
+- **6.6 Interpolazione** semplice (lineare o logaritmica, anche inversa) e doppia.
 
 `calc.js` è il motore, `calc-app.js` l'interfaccia, `calc.test.cjs` i test.
 
-## Modulo 06 · Potere calorifico
+## Modulo 07 · Potere calorifico
 
-- **6.1 Gas:** LHV e HHV di una miscela in % molare o in massa, in unità di massa, volume o moli; potenza termica dalla portata, densità relativa e indice di Wobbe. Valori ISO 6976:2016, gas ideale.
+- **7.1 Gas:** LHV e HHV di una miscela in % molare o in massa, in unità di massa, volume o moli; potenza termica dalla portata, densità relativa e indice di Wobbe. Valori ISO 6976:2016, gas ideale.
 - **Specifica di rete (7.1):** controllo di indice di Wobbe, PCS, densità relativa e CO₂/O₂/H₂/CO con i limiti della rete di trasporto italiana o con limiti propri; gas reale come ISO 6976:2016.
 - **7.3 Aria, fumi, CO₂ e NOx:** aria stechiometrica ed effettiva (da O₂ nei fumi o eccesso d'aria), portata e composizione dei fumi, punto di rugiada, CO₂ emessa; NOx riportati all'O₂ di riferimento e convertiti in mg/Nm³, ppmv, g/GJ, kg/h e t/anno, con il massimo teorico dall'azoto del combustibile.
 - **7.2 Liquidi e solidi:** HHV stimato dall'analisi elementare (Channiwala-Parikh), oppure passaggio HHV ⇄ LHV da idrogeno e umidità.
@@ -119,11 +120,11 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 
 ## Pubblicare una nuova versione
 
-Aggiorna il numero in `version.json` e nelle sei pagine (testo in alto e `?v=`). All'apertura `update.js` legge `version.json` dalla rete e ricarica la pagina se è vecchia; se l'app era già aperta mostra un pulsante, così i dati scritti non si perdono.
+Aggiorna il numero in `version.json` e nelle nove pagine (testo in alto e `?v=`). All'apertura `update.js` legge `version.json` dalla rete e ricarica la pagina se è vecchia; se l'app era già aperta mostra un pulsante, così i dati scritti non si perdono.
 
 ## Test
 
-Con Node.js: `node geometry.test.cjs`, `node sketch.test.cjs` , `node heads.test.cjs`, `node boot.test.cjs` `node rules.test.cjs` `node steam.test.cjs` `node units.test.cjs` `node ammonia.test.cjs` `node calc.test.cjs` e `node hv.test.cjs` e `node versione.test.cjs`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
+Con Node.js: `for t in *.test.cjs; do node $t; done`. Verifiche su formule note, vuoto/pieno, simmetria orizzontale, input non validi e relazione dV/dh = area del pelo libero.
 
 ## GitHub Pages
 
@@ -143,7 +144,7 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 - **8.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
 - **8.3 Spessore minimo ASME B31.3:** t = P·D/2(SEW + PY) con S dalla tabella A-1, Y, E, sovraspessore e tolleranza; schedule minimo e pressione ammessa di ogni schedule.
 - **8.4 Dilatazione termica:** allungamento libero di un tratto tra due temperature (acciaio al carbonio, inox austenitico, rame).
-- **8.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
+- **8.2 Rating delle flange ASME B16.5-2020:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T. Limiti di temperatura del singolo materiale dalle note della norma.
 
 ### Modulo 09 · Aria umida
 - Psicrometria ASHRAE 2017 (saturazione IAPWS) per calcolo richiesto: RH da T e rugiada; rugiada da T e RH; umidità specifica, bulbo umido, entalpia e umidità assoluta da T, RH e pressione, con diagramma psicrometrico e punto operativo. Pressione o altitudine.

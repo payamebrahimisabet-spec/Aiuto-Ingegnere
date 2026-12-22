@@ -257,7 +257,7 @@ form.addEventListener('change',e=>{
  if(k||e.target===system||e.target===punit)save();
  if(k||e.target===system||e.target===punit||e.target===state){build();run();}
 });
-copy.addEventListener('click',async()=>{const t=copy.textContent;try{await navigator.clipboard.writeText(table);copy.textContent='Copiato: incolla in Excel';}catch{copy.textContent='Copia non riuscita';}setTimeout(()=>copy.textContent='Copia tabella',2000);});
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(table);copy.textContent='Copiato: incolla in Excel';}catch{copy.textContent='Copia non riuscita';}setTimeout(()=>copy.textContent='Copia tabella',2000);});
 // Modulo 3: scelta della formulazione, valida per tutte le sezioni della pagina.
 const eos=$('eos');
 if(eos){

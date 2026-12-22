@@ -12,8 +12,7 @@ const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-mem>${options(l,pick(id,l,def))}</select></label>`;
 const field=(id,label,unit,def='')=>`<div class="field qty" id="${id}-box"><label for="${id}"><span class="field-name"><span class="name" id="${id}-name">${label}</span></span></label><div class="qty-row"><input id="${id}" inputmode="text" aria-describedby="${id}-msg" value="${esc(mem[id]??def)}"><span class="unit-tag" id="${id}-unit">${unit}</span></div><small class="msg" id="${id}-msg" hidden></small></div>`;
 const card=(l,v,u)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${u}</span></div></div>`;
-const list=rows=>`<table class="units plain"><tbody>${rows.map(([k,v,u])=>`<tr><th scope="row">${k}</th><td>${v}${u?` <small>${u}</small>`:''}</td></tr>`).join('')}</tbody></table>`;
-const PU={kPa:1,bar:100,mbar:.1,mmHg:.133322368,psia:6.89475729};
+const PU={kPa:1,bar:100,mbar:.1,mmHg:.133322387,psia:6.89475729};
 // Calcolo richiesto → grandezze da inserire.
 const CALC={
  rh:{name:'Umidità relativa (RH)',need:['t','td'],res:s=>[fix(s.rh,1),'%']},
