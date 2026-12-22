@@ -142,7 +142,9 @@ const ui={
  pmax:T=>T>T25?50:100,low:'a 0 °C',chart:{Tmax:923.15,smax:10,labels:[['Bifasico',4.9,400],['Liquido',1.6,610],['Vapore',8.6,560]]},
  notes(o,show){
   const w=[];
-  if(Math.abs(o.T-TC)<5&&Math.abs(o.p-PC)<1.5)w.push('Sei vicino al punto critico: cp, cv, β, κT e λ cambiano moltissimo e possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95.');
+  if(Math.abs(o.T-TC)<3&&Math.abs(o.p-PC)<.7)w.push('Sei a ridosso del punto critico: cp, cv, β e κT possono scostarsi del 10–50% dalla formulazione scientifica IAPWS-95, il calore di evaporazione del 3–40%, la densità fino al 3%. Restano entro l’1% pressione di saturazione, h e s.');
+  else if(Math.abs(o.T-TC)<12&&Math.abs(o.p-PC)<2.5)w.push('Sei vicino al punto critico: cp, cv, β e κT possono scostarsi fino a circa il 10% dalla formulazione scientifica IAPWS-95; h, s e densità restano entro l’1%.');
+  if(o.p<.02&&o.T<353.15&&o.rho<1&&(o.x===undefined||o.x===1))w.push('μJT del vapore freddo a bassissima pressione è incerto del 5–10% circa.');
   if(o.T>1173.15)w.push(`Viscosità, conduttività e Prandtl non sono dati: le correlazioni IAPWS arrivano a ${show('T',1173.15)}.`);
   if(o.T>873.15)w.push(`La costante dielettrica non è data: la correlazione IAPWS arriva a ${show('T',873.15)}.`);
   return w;

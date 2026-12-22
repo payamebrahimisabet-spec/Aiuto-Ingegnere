@@ -119,6 +119,7 @@ const ui={
  notes(o,show){
   const w=[];
   if(Math.abs(o.T-TC)<4&&Math.abs(o.p-PC)<1)w.push('Sei vicino al punto critico: cp, β, κT e λ cambiano moltissimo e hanno incertezza maggiore.');
+  if(o.T<283.15&&o.rho>500&&(o.x===undefined||o.x===0))w.push('λ del liquido freddo è incerta: la correlazione NIST 2018 usata qui dà valori più bassi di quella classica (Tufeu 1984), circa del 5% a 5 °C, 11% a −23 °C e 24% a −73 °C.');
   if(o.p>5&&o.T<TMIN+o.p/12)w.push(`A questa pressione l’ammoniaca potrebbe essere solida: la solidificazione è stimata intorno a ${show('T',TMIN+o.p/12,4)}. L’equazione descrive solo il fluido.`);
   if(o.T>680||o.p>80)w.push(`La conduttività è estrapolata: la correlazione è validata fino a ${show('T',680)} e ${show('p',80)}.`);
   if(o.p>50)w.push(`La viscosità è estrapolata: la correlazione è validata fino a ${show('p',50)}.`);
