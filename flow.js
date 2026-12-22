@@ -63,6 +63,9 @@ for(const s of document.querySelectorAll('select[data-seg]')){
  const sync=()=>{for(const x of b.children)x.setAttribute('aria-pressed',x.dataset.v===s.value);};sync();s.addEventListener('change',sync);
  b.addEventListener('click',e=>{const v=e.target.dataset.v;if(!v||v===s.value)return;s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));});
 }
+// Un numero lungo non deve mai apparire tagliato: prima si riduce il carattere, poi il campo passa a tutta larghezza.
+function fit(){for(const e of document.querySelectorAll('.qty-row>input')){const q=e.closest('.qty');q.classList.remove('long');e.classList.toggle('fit',e.value.length>6);if(e.scrollWidth>e.clientWidth)q.classList.add('long');}}
+fit();for(const t of ['input','change'])document.addEventListener(t,()=>setTimeout(fit));
 // Ultimi calcoli: solo in questo browser, per l'indice dei moduli. Si salva quando scrivi o scegli qualcosa.
 const NAME=document.querySelector('.top h1')?.textContent;let timer;
 function remember(){
