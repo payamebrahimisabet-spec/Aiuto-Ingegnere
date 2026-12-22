@@ -16,7 +16,7 @@ const qty=(id,label,units,def,hint='',opt=true)=>`<div class="field qty" id="${i
 const FR={.125:'1/8',.25:'1/4',.375:'3/8',.5:'1/2',.75:'3/4',1.25:'1¼',1.5:'1½',2.5:'2½',3.5:'3½'};
 const npsName=n=>(FR[n]||String(n))+'"';
 
-/* 7.1 Dimensioni del tubo */
+/* 8.1 Dimensioni del tubo */
 $('s-tubo').innerHTML=`<section class="panel"><h2>Dimensioni del tubo</h2><form autocomplete="off"><div class="mix-top">
 ${select('p-std','Norma dimensionale',[['asme','ASME B36.10M / B36.19M (NPS, schedule)'],['en','EN 10220 (DE metrico, spessore)']],'asme')}
 ${select('p-mat','Materiale',P.MATERIALS.map(m=>[m[0],m[1]]),'cs')}
@@ -74,7 +74,7 @@ function allSch(tSel,rho=P.MATERIALS.find(m=>m[0]===$('p-mat').value)[2],us=$('p
 }
 document.addEventListener('click',e=>{const tr=e.target.closest('#p-all tbody tr');if(!tr)return;$('p-sch').value=tr.querySelector('th').textContent;mem['p-sch']=$('p-sch').value;save();runTubo();});
 
-/* 7.2 Rating delle flange ASME B16.5 */
+/* 8.2 Rating delle flange ASME B16.5 */
 const PU=[['barg',1],['psig',0.0689475729],['kPag',0.01],['MPag',10],['kg/cm²g',0.980665]];
 const TU=[['°C',t=>t,t=>t],['°F',t=>(t-32)/1.8,t=>t*1.8+32]];
 $('s-rating').innerHTML=`<section class="panel"><h2>Rating delle flange · ASME B16.5</h2><form autocomplete="off"><div class="mix-top">
@@ -125,7 +125,7 @@ function chart(g,T,Pb){
  $('r-chart').innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating pressione-temperatura delle classi ASME B16.5, gruppo ${g}">${s}${tx(L-8,top-12,'bar g','ts-axis')}</svg><p class="muted">Curve: pressione massima di ogni classe (bar g, scala logaritmica) in funzione della temperatura. ${best>=0?'In blu la classe minima; punto rosa: condizione di progetto.':T!==null||Pb!==null?'Linee rosa: i valori inseriti.':''}</p>`;
 }
 
-/* 7.3 Spessore minimo, ASME B31.3 */
+/* 8.3 Spessore minimo, ASME B31.3 */
 const EOPT=[['1','1,00 · senza saldatura, EFW con RT 100%'],['0.95','0,95 · EFW doppia saldatura, RT a campione'],['0.9','0,90 · EFW con RT a campione'],['0.85','0,85 · ERW'],['0.8','0,80 · EFW senza RT'],['0.6','0,60 · saldatura di testa in forno (A53 F)']];
 $('s-spess').innerHTML=`<section class="panel"><h2>Spessore minimo · ASME B31.3</h2><form autocomplete="off"><div class="mix-top">
 <label id="b-nps-box">Diametro nominale<select id="b-nps" data-mem>${options(P.PIPES.map(r=>[r[0],`${npsName(r[0])} · DN ${r[1]} · DE ${fix(r[2],1)} mm`]),pick('b-nps',P.PIPES.map(r=>r[0]),2))}</select></label>
@@ -161,7 +161,7 @@ function runSpess(){
  +notes.map(n=>`<p class="muted">${n}</p>`).join('')+`<p class="muted">t = P·D / 2(S·E·W + P·Y), con P = ${fmt(Pm,4)} MPa e D = ${fix(D,1)} mm. P max di ogni schedule con lo spessore utile s·(1 − tolleranza) − c. Pressione interna; per il vuoto serve la verifica a pressione esterna.</p>`;
 }
 
-/* 7.4 Dilatazione termica */
+/* 8.4 Dilatazione termica */
 $('s-dil').innerHTML=`<section class="panel"><h2>Dilatazione termica</h2><form autocomplete="off"><div class="mix-top">
 ${select('d-mat','Materiale',Object.entries(P.EXP).map(([k,m])=>[k,m.name]),'cs')}
 <div class="field qty" id="d-l-box"><label for="d-l"><span class="field-name"><span class="name">Lunghezza del tratto</span></span></label><div class="qty-row"><input id="d-l" inputmode="decimal" aria-describedby="d-l-msg" value="${esc(mem['d-l']??'')}"><span class="unit-tag">m</span></div><small class="msg" id="d-l-msg" hidden></small></div>

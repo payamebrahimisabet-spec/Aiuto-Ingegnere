@@ -9,7 +9,7 @@ function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)re
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
 function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`).join('');
-// Le interpolazioni (lineare a tratti, spline) non sono proposte: per interpolare c'è la 5.6.
+// Le interpolazioni (lineare a tratti, spline) non sono proposte: per interpolare c'è la 6.6.
 const ids=Object.keys(R.MODELS).filter(k=>!R.MODELS[k].interp);
 $('s-reg').innerHTML=`<section class="panel"><h2>Regressione e curve</h2><form autocomplete="off">
 <p class="muted">Inserisci i punti (anche incollando due colonne da Excel), scegli il tipo di curva e leggi equazione, coefficienti e qualità dell’adattamento.</p>

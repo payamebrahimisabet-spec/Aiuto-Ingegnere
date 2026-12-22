@@ -1,4 +1,4 @@
-/* Modulo 06: potere calorifico. Gas ideale, valori molari superiori ISO 6976:2016 a 25 °C;
+/* Modulo 07: potere calorifico. Gas ideale, valori molari superiori ISO 6976:2016 a 25 °C;
    a 15 °C valori ISO dove disponibili, altrimenti riportati da 25 °C con i calori specifici (scarto dai valori ISO noti: nullo al centesimo). */
 (function(root){
 'use strict';

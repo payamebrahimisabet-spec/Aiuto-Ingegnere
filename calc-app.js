@@ -51,7 +51,7 @@ const table=rows=>`<table class="units plain"><tbody>${rows.map(([k,v,u])=>`<tr>
 const alert=list=>list.length?`<div class="alert alert-standard"><strong>⚠ Attenzione</strong><ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
 const panels=(title,form,out)=>`<div class="layout"><section class="panel"><h2>${title}</h2><form autocomplete="off">${form}</form></section><section class="panel"><h2>Risultato</h2><div id="${out}" aria-live="polite"></div></section></div>`;
 
-/* 5.1 Costante dei gas */
+/* 6.1 Costante dei gas */
 const absP=names('pressure',n=>!U.isGauge(n)).map(n=>[n,n==='bara'?'bar':n==='psia'?'psi':n]);
 $('s-r').innerHTML=panels('Costante universale dei gas R',
  select('r-basis','Base energetica',[['pv','Pressione × volume'],['en','Energia diretta']],'pv')+select('r-mole','Base molare',[['kmol','kmol'],['mol','mol'],['lbmol','lbmol']],'kmol')+select('r-temp','Temperatura assoluta',[['K','Kelvin (K)'],['°R','Rankine (°R)']],'K')
@@ -65,7 +65,7 @@ function runR(){
  $('r-out').innerHTML=card(fmt(v,8),unit,'P·V = n·R·T, con P e T assolute.')+'<h3>Valori più usati</h3>'+table(common.map(([u,k,m,x])=>[u,fmt(K.gasConstant(k,m,x),7)]));
 }
 
-/* 5.2 Portata di gas */
+/* 6.2 Portata di gas */
 const BASIS={actual:'Effettivo, a T e P di esercizio',normal:'Normale: 0 °C, 1 atm (Nm³)',standard:'Standard: 15 °C, 1 atm (Sm³)',standardUS:'Standard US: 60 °F, 14,696 psia (scf)'};
 const tag=(u,b)=>b==='actual'?u:/^m³/.test(u)?(b==='normal'?'N':'S')+u:/^(MM)?ft³/.test(u)?u.replace('ft³','scf'):`${u} (${b==='normal'?'N':'S'})`;
 $('s-gas').innerHTML=panels('Portata di gas: volume ⇄ massa',
@@ -109,7 +109,7 @@ function runGas(){
  out.innerHTML=alert(warn)+card(fmt(res),name,ref?`Volume riferito a ${BASIS[basis].split(': ')[1].replace(/ \(.*/,'')}.`:`Densità usata: ${fmt(rho)} kg/m³.`)+table(rows)+(rhoOnly?'':'<p class="muted">Nm³, Sm³ e scf seguono la convenzione del gas ideale (Z = 1): 22,414 Nm³/kmol. Z vale solo per il volume effettivo.</p>');
 }
 
-/* 5.3 Viscosità */
+/* 6.3 Viscosità */
 $('s-visc').innerHTML=panels('Viscosità cinematica ⇄ dinamica',select('v-dir','Converti',[['kd','Da cinematica a dinamica'],['dk','Da dinamica a cinematica']],'kd')+qty('v-nu','ν','Viscosità cinematica','visckin','cSt')+qty('v-mu','μ','Viscosità dinamica','viscdyn','cP')+qty('v-rho','ρ','Densità del fluido','density','kg/m³','Alla stessa temperatura della viscosità.')+select('v-outd','Risultato in',names('viscdyn'),'cP')+select('v-outk','Risultato in',names('visckin'),'cSt'),'v-out');
 function runVisc(){
  const kd=$('v-dir').value==='kd';setHidden('v-nu',!kd);setHidden('v-mu',kd);setHidden('v-outd',!kd);setHidden('v-outk',kd);
@@ -118,7 +118,7 @@ function runVisc(){
  $('v-out').innerHTML=card(fmt(U.fromSI(cat,u,r)),u,kd?'μ = ν · ρ':'ν = μ / ρ')+'<h3>In tutte le unità</h3>'+table(names(cat).map(n=>[esc(n),fmt(U.fromSI(cat,n,r))]));
 }
 
-/* 5.4 Reynolds e diagramma di Moody */
+/* 6.4 Reynolds e diagramma di Moody */
 $('s-re').innerHTML=panels('Reynolds e regime di moto',
  qty('e-rho','ρ','Densità','density','kg/m³')+select('e-vt','Viscosità nota',[['dyn','Dinamica (μ)'],['kin','Cinematica (ν)']],'dyn')+qty('e-mu','μ','Viscosità dinamica','viscdyn','cP')+qty('e-nu','ν','Viscosità cinematica','visckin','cSt')
  +qty('e-d','D','Diametro interno del tubo','length','mm')+select('e-ft','Moto noto da',[['v','Velocità'],['q','Portata volumetrica'],['m','Portata massica']],'q')+qty('e-v','v','Velocità media','velocity','m/s')+qty('e-q','Q','Portata volumetrica','volflow','m³/h','Alle condizioni nel tubo.')+qty('e-m','ṁ','Portata massica','massflow','kg/h')
@@ -160,7 +160,7 @@ function moody(r){
  ${r?`<line x1="${X(r.Re)}" x2="${X(r.Re)}" y1="${Y(r.f)}" y2="${H-B}" class="md-drop"/><line x1="${L}" x2="${X(r.Re)}" y1="${Y(r.f)}" y2="${Y(r.f)}" class="md-drop"/><circle cx="${X(r.Re)}" cy="${Y(r.f)}" r="9" class="ts-point"/>`:''}</svg><p class="muted">${r?`Punto rosa: Re ${fmt(r.Re,4)}, f ${fmt(r.f,4)}. ${r.regime==='laminar'?'Sta sulla retta laminare 64/Re.':`Curva blu: il tuo tubo, ε/D ${fmt(r.rel,3)}.`} `:'Inserisci i dati per vedere il punto operativo. '}Fascia colorata: transizione, Re 2300–4000.</p>`;
 }
 
-/* 5.5 Composizione: tabella unica, i risultati sono colonne aggiunte a quelle di input */
+/* 6.5 Composizione: tabella unica, i risultati sono colonne aggiunte a quelle di input */
 const pretty=f=>f.replace(/(?<=[A-Za-z)\]}])\d+/g,m=>[...m].map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('')).replace(/\*/g,'·');
 $('s-mix').innerHTML=`<section class="panel"><h2>Composizione: molare ⇄ massa</h2><form autocomplete="off"><div class="mix-top">${select('x-basis','Quantità inserite come',[['pmol','% molare'],['pmass','% in massa'],['fmol','Portata molare (kmol/h)'],['fmass','Portata massica (kg/h)']],'pmol')}<div id="x-tot-box" class="field qty"><label for="x-tot"><span class="field-name"><span class="name">Portata totale <i>facoltativa</i></span></span></label><div class="qty-row"><input id="x-tot" inputmode="decimal"><select id="x-tot-u" data-mem aria-label="Unità della portata totale">${options(['kg/h','kmol/h'],mem['x-tot-u']||'kg/h')}</select></div><small class="msg" id="x-tot-msg" hidden>Deve essere un numero maggiore di zero.</small></div></div>
 <p class="muted">Scrivi formula (CO2, CO(NH2)2) o nome comune: M si calcola da sola. Le colonne verdi sono i risultati.</p>
@@ -246,7 +246,7 @@ function runMix(){
  mixText=ok?[['Componente','M (kg/kmol)',inName,...cols.map(c=>c.t)],...rows.map((r,i)=>[r.name,n(r.M),n(r.x),...cols.map(c=>n(c.f(i)))]),['Miscela',n(res.M),n(sum),...cols.map(c=>n(c.tot))]].map(r=>r.join('\t')).join('\n'):'';
 }
 
-/* 5.6 Interpolazione */
+/* 6.6 Interpolazione */
 const num=(id,sym,label)=>{const h=qty(id,sym,label,'','');F[id].any=true;return h.replace('inputmode="decimal"','inputmode="text"');};
 $('s-int').innerHTML=panels('Interpolazione',
  select('i-type','Tipo',[['one','Semplice: due punti'],['two','Doppia: tabella a due ingressi']],'one')

@@ -1,6 +1,6 @@
-# Aiuto Ingegnere v1.1.5
+# Aiuto Ingegnere v1.2
 
-Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
+Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`co2.html`): proprietà della CO₂. Modulo 06 (`calcoli.html`): calcoli vari. Modulo 07 (`potere.html`): potere calorifico. Modulo 08 (`tubi.html`): tubazioni. Modulo 09 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
@@ -87,9 +87,9 @@ La saturazione è risolta con l'uguaglianza di pressione ed energia di Gibbs. `a
 ## Modulo 06 · Potere calorifico
 
 - **6.1 Gas:** LHV e HHV di una miscela in % molare o in massa, in unità di massa, volume o moli; potenza termica dalla portata, densità relativa e indice di Wobbe. Valori ISO 6976:2016, gas ideale.
-- **Specifica di rete (6.1):** controllo di indice di Wobbe, PCS, densità relativa e CO₂/O₂/H₂/CO con i limiti della rete di trasporto italiana o con limiti propri; gas reale come ISO 6976:2016.
-- **6.3 Aria, fumi, CO₂ e NOx:** aria stechiometrica ed effettiva (da O₂ nei fumi o eccesso d'aria), portata e composizione dei fumi, punto di rugiada, CO₂ emessa; NOx riportati all'O₂ di riferimento e convertiti in mg/Nm³, ppmv, g/GJ, kg/h e t/anno, con il massimo teorico dall'azoto del combustibile.
-- **6.2 Liquidi e solidi:** HHV stimato dall'analisi elementare (Channiwala-Parikh), oppure passaggio HHV ⇄ LHV da idrogeno e umidità.
+- **Specifica di rete (7.1):** controllo di indice di Wobbe, PCS, densità relativa e CO₂/O₂/H₂/CO con i limiti della rete di trasporto italiana o con limiti propri; gas reale come ISO 6976:2016.
+- **7.3 Aria, fumi, CO₂ e NOx:** aria stechiometrica ed effettiva (da O₂ nei fumi o eccesso d'aria), portata e composizione dei fumi, punto di rugiada, CO₂ emessa; NOx riportati all'O₂ di riferimento e convertiti in mg/Nm³, ppmv, g/GJ, kg/h e t/anno, con il massimo teorico dall'azoto del combustibile.
+- **7.2 Liquidi e solidi:** HHV stimato dall'analisi elementare (Channiwala-Parikh), oppure passaggio HHV ⇄ LHV da idrogeno e umidità.
 
 `hv.js` è il motore, `hv-app.js` l'interfaccia, `hv.test.cjs` i test.
 
@@ -133,19 +133,22 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 `geometry.js` contiene il motore indipendente dalla UI; `sketch.js` genera le viste parametriche; `app.js` collega i campi al motore; `volumi.html` e `style.css` definiscono l'interfaccia. `geometry.test.cjs` contiene i test ripetibili.
 
-### Modulo 05 · 5.7 Regressione
+### Modulo 05 · CO₂
+- Proprietà della CO₂ pura (R744) con l'equazione di stato di Span e Wagner (1996), viscosità Laesecke-Muzny (2017), conduttività Huber (2016), tensione superficiale Mulero (2012); riferimento IIR; avviso per il solido (linee di fusione e sublimazione) e per la neve carbonica sotto 5,18 bar. Sezioni 5.1 Proprietà e 5.2 Calcolo PQ / TQ come per l'ammoniaca.
+
+### Modulo 06 · 6.7 Regressione
 - Tabella x, y (anche incollata da Excel): lineare, polinomiale fino al 6° grado, esponenziale, potenza, logaritmica, iperbolica, Arrhenius, Antoine; scala di y lineare o logaritmica (log₁₀ o ln, cambia formula, coefficienti e asse del grafico), forma dell'equazione, coefficienti calcolati, R², R² corretto, scarti, curva consigliata, calcolo di y da x e di x da y, grafico con scala lineare o logaritmica.
 
-### Modulo 07 · Tubazioni
-- **7.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
-- **7.3 Spessore minimo ASME B31.3:** t = P·D/2(SEW + PY) con S dalla tabella A-1, Y, E, sovraspessore e tolleranza; schedule minimo e pressione ammessa di ogni schedule.
-- **7.4 Dilatazione termica:** allungamento libero di un tratto tra due temperature (acciaio al carbonio, inox austenitico, rame).
-- **7.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
+### Modulo 08 · Tubazioni
+- **8.1 Dimensioni del tubo:** ASME B36.10M e B36.19M con tutti gli schedule insieme, EN 10220 con spessori preferiti, spessore libero, 13 materiali, tabella di confronto degli schedule: DE, spessore, DI, sezione, peso vuoto e pieno d'acqua, volume, superficie.
+- **8.3 Spessore minimo ASME B31.3:** t = P·D/2(SEW + PY) con S dalla tabella A-1, Y, E, sovraspessore e tolleranza; schedule minimo e pressione ammessa di ogni schedule.
+- **8.4 Dilatazione termica:** allungamento libero di un tratto tra due temperature (acciaio al carbonio, inox austenitico, rame).
+- **8.2 Rating delle flange ASME B16.5:** gruppi 1.1, 1.2, 1.3, 1.9, 1.10, 1.15, 2.1, 2.2, 2.3, 2.8; da T la pressione massima di ogni classe, da P la temperatura massima, da entrambe la classe minima, con diagramma P–T.
 
-### Modulo 08 · Aria umida
+### Modulo 09 · Aria umida
 - Psicrometria ASHRAE 2017 (saturazione IAPWS) per calcolo richiesto: RH da T e rugiada; rugiada da T e RH; umidità specifica, bulbo umido, entalpia e umidità assoluta da T, RH e pressione, con diagramma psicrometrico e punto operativo. Pressione o altitudine.
 
 ### Altre sezioni della v1.0
-- **3.2 / 4.2 Calcolo PQ / TQ** (acqua e ammoniaca): da condizione d'ingresso, portata e duty termico (anche zero, flash adiabatico) la condizione d'uscita a pressione (PQ) o temperatura (TQ) nota: T o P, frazione di vapore, portate di vapore e liquido.
+- **3.2 / 4.2 / 5.2 Calcolo PQ / TQ** (acqua, ammoniaca e CO₂): da condizione d'ingresso, portata e duty termico (anche zero, flash adiabatico) la condizione d'uscita a pressione (PQ) o temperatura (TQ) nota: T o P, frazione di vapore, portate di vapore e liquido.
 - **3.3 Miscela** (corrente 1 vapore, corrente 2 acqua liquida; unità di temperatura °C/°F/K e di portata kg/h, kg/s, t/h, lb/h): stato della miscela di due correnti o portata d'acqua per una temperatura finale (desurriscaldatore).
-- **6.4 Acqua nel gas naturale:** contenuto d'acqua ⇄ punto di rugiada (Bukacek), con confronto con la specifica di rete (−5 °C a 70 barg).
+- **7.4 Acqua nel gas naturale:** contenuto d'acqua ⇄ punto di rugiada (Bukacek), con confronto con la specifica di rete (−5 °C a 70 barg).

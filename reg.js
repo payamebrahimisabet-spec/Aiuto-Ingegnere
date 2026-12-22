@@ -1,4 +1,4 @@
-// Regressione e interpolazione di dati (x, y) per la sezione 5.7.
+// Regressione e interpolazione di dati (x, y) per la sezione 6.7.
 (()=>{
 'use strict';
 // Minimi quadrati con QR di Householder e colonne normalizzate: A (n×m), b (n) → coefficienti.

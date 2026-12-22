@@ -142,6 +142,7 @@ function read(ask){
  }
  if(!ok||saturated())return ok?q:null;
  if(q.p>S.ui.pmax(q.T)){message('p',`A questa temperatura la formulazione arriva a ${show('p',S.ui.pmax(q.T))}.`);return null;}
+ if(S.solid&&S.solid(q.T,q.p)){message('p',`A questa temperatura il fluido è solido sopra ${show('p',S.pmelt(q.T))}: l’equazione descrive solo il fluido.`);return null;}
  if(q.p<=S.PC){
   const ts=q.p<S.PMIN?0:Math.min(S.TC,S.tsat(q.p)), at=`A ${show('p',q.p)} la saturazione è a ${show('T',ts)}`;
   if(ts&&Math.abs(q.T-ts)<1e-5*ts){message('T',`${at}: su questa linea T e P non bastano. Scegli liquido saturo, vapore saturo o bifasico.`);return null;}

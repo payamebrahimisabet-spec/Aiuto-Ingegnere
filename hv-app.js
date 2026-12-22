@@ -32,7 +32,7 @@ const power=(kgs,l,h)=>`<h3>Potenza termica</h3>${table([['MW',fmt(kgs*l),fmt(kg
 const flowBox=(id,units,def)=>`<div class="field qty"><label for="${id}"><span class="field-name"><span class="name">Portata di combustibile <i>facoltativa</i></span></span></label><div class="qty-row"><input id="${id}" inputmode="decimal"><select id="${id}-u" data-mem aria-label="Unità della portata">${options(units,units.includes(mem[id+'-u'])?mem[id+'-u']:def)}</select></div><small class="msg" id="${id}-msg" hidden>Deve essere un numero maggiore di zero.</small></div>`;
 function flow(id){const t=$(id).value.trim(),v=parse(t),bad=t&&!(v>0);$(id+'-msg').hidden=!bad;return t&&!bad?v:null;}
 
-/* 6.1 Gas */
+/* 7.1 Gas */
 $('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autocomplete="off"><div class="mix-top">${select('g-basis','Composizione in',[['mol','% molare (= % volume)'],['mass','% in massa']],'mol')}${select('g-unit','Unità del potere calorifico',['MJ/kg','kcal/kg','Btu/lb',...VOL.map(v=>v[0]),'MJ/kmol'],'MJ/Nm³')}${select('g-t','Temperatura di combustione',[['25','25 °C'],['15','15 °C (contratti gas)']],'25')}${flowBox('g-q',['Nm³/h','Sm³/h','kg/h','kmol/h'],'Nm³/h')}</div>
 <p class="muted">Scegli i componenti dall’elenco. Puoi anche incollare due colonne da Excel (nome o formula e %). Le colonne verdi sono i risultati.</p>
 <div class="table-scroll"><table class="mix"><thead id="g-head"></thead><tbody id="g-rows"></tbody><tfoot id="g-foot"></tfoot></table></div>
@@ -137,7 +137,7 @@ function runGas(){
  copyText=[['Componente',colName],...rows.map(r=>[r.f.name,n(r.x)]),[''],['Unità','LHV','HHV'],...all.map(([a,b,c])=>[a,n(b),n(c)]),['Massa molare kg/kmol',n(m.M)],[`Combustione a ${t} °C, gas ideale`]].map(r=>r.join('\t')).join('\n');
 }
 
-/* 6.2 Liquidi e solidi */
+/* 7.2 Liquidi e solidi */
 const EL=[['C','Carbonio'],['H','Idrogeno'],['O','Ossigeno'],['N','Azoto'],['S','Zolfo'],['A','Ceneri'],['W','Umidità']];
 $('s-liq').innerHTML=`<section class="panel"><h2>Combustibile liquido o solido</h2><form autocomplete="off"><div class="mix-top">${select('l-mode','Cosa conosci',[['el','Analisi elementare (stima HHV)'],['hhv','HHV misurato: calcola LHV'],['lhv','LHV: calcola HHV']],'el')}<div class="field qty" id="l-v-box"><label for="l-v"><span class="field-name"><span class="name" id="l-v-name"></span></span></label><div class="qty-row"><input id="l-v" inputmode="decimal"><select id="l-v-u" data-mem aria-label="Unità">${options(MASS.map(m=>m[0]),MASS.some(m=>m[0]===mem['l-v-u'])?mem['l-v-u']:'MJ/kg')}</select></div></div>${flowBox('l-q',['kg/h','t/h'],'kg/h')}</div>
 <p class="muted" id="l-help"></p><div class="table-scroll"><table class="mix el"><thead><tr><th scope="col">Costituente</th><th scope="col">% massa</th></tr></thead><tbody>${EL.map(([k,n])=>`<tr id="el-${k}"><th scope="row"><b class="sym">${k==='A'?'cen':k==='W'?'H₂O':k}</b> ${n}</th><td><input data-e="${k}" aria-label="${n}, % in massa" inputmode="decimal"></td></tr>`).join('')}</tbody><tfoot id="l-foot"></tfoot></table></div><div id="l-out" aria-live="polite"></div></form></section>`;
@@ -168,10 +168,10 @@ function runLiq(){
  $('l-out').innerHTML=notes(msg)+cards(fmt(L*f),fmt(S*f),u)+(kgs!==null&&L>0?power(kgs,L,S):'')+`<p class="muted">Differenza HHV − LHV: ${fmt(gap)} MJ/kg, il calore di condensazione di ${fmt((H.HW*e.H+e.W)/100,4)} kg d’acqua per kg di combustibile.${el?' HHV stimato con Channiwala-Parikh: errore medio 1,45%. Se hai un valore misurato, usa quello.':''}</p>`;
 }
 
-/* 6.3 Combustione, CO2 e NOx */
+/* 7.3 Combustione, CO2 e NOx */
 const inp=(id,label,hint='',value='',opt=false)=>`<div class="field qty" id="${id}-box"><label for="${id}"><span class="field-name"><span class="name">${label}${opt?' <i>facoltativo</i>':''}</span></span>${hint?`<small class="hint">${hint}</small>`:''}</label><input id="${id}" inputmode="decimal" value="${value}" aria-describedby="${id}-msg"><small class="msg" id="${id}-msg" hidden></small></div>`;
 $('s-comb').innerHTML=`<section class="panel"><h2>Aria, fumi, CO₂ e NOx</h2><form autocomplete="off">
-<div class="mix-top">${select('c-src','Combustibile',[['gas','Gas della sezione 6.1'],['liq','Liquido o solido della sezione 6.2']],'gas')}${select('c-mode','Aria di combustione da',[['o2','O₂ nei fumi secchi'],['ex','Eccesso d’aria']],'o2')}</div>
+<div class="mix-top">${select('c-src','Combustibile',[['gas','Gas della sezione 7.1'],['liq','Liquido o solido della sezione 7.2']],'gas')}${select('c-mode','Aria di combustione da',[['o2','O₂ nei fumi secchi'],['ex','Eccesso d’aria']],'o2')}</div>
 <p class="note-box" id="c-fuel"></p>
 <div class="mix-top">${inp('c-o2','O₂ nei fumi secchi · % vol')}${inp('c-ex','Eccesso d’aria · %','0 = combustione stechiometrica.')}${inp('c-p','Pressione dei fumi · bara','Per il punto di rugiada.','1,01325')}${inp('c-h','Ore di funzionamento all’anno','Per le emissioni annue.','',true)}</div>
 <h3>NOx</h3><p class="muted">Inserisci un valore misurato o un limite di legge: lo riporto all’O₂ di riferimento e nelle altre unità, come NO₂.</p>
@@ -188,8 +188,8 @@ function runComb(){
  const gas=$('c-src').value==='gas',byO2=$('c-mode').value==='o2',custom=$('c-ref').value==='x';
  $('c-o2-box').hidden=!byO2;$('c-ex-box').hidden=byO2;$('c-refx-box').hidden=!custom;
  const src=gas?G:Lq,out=$('c-out'),fuel=$('c-fuel');
- fuel.innerHTML=src?(gas?`Gas della 6.1: ${src.rows.map(r=>`${esc(r.f.name)} ${fmt(r.x,4)}%`).join(', ')}. PCI ${fmt(src.m.lhv/src.m.M)} MJ/kg.`:`Combustibile della 6.2: C ${fmt(src.e.C,4)}%, H ${fmt(src.e.H,4)}%, umidità ${fmt(src.e.W,4)}%. PCI ${fmt(src.L)} MJ/kg.`)+(src.kgs!==null?` Portata ${fmt(src.kgs*3600)} kg/h.`:' Portata non inserita.')
-  :gas?'Compila prima la tabella della <a href="#gas">sezione 6.1</a>.':'Compila prima la <a href="#liq">sezione 6.2</a> con l’analisi elementare (C, H, …).';
+ fuel.innerHTML=src?(gas?`Gas della 7.1: ${src.rows.map(r=>`${esc(r.f.name)} ${fmt(r.x,4)}%`).join(', ')}. PCI ${fmt(src.m.lhv/src.m.M)} MJ/kg.`:`Combustibile della 7.2: C ${fmt(src.e.C,4)}%, H ${fmt(src.e.H,4)}%, umidità ${fmt(src.e.W,4)}%. PCI ${fmt(src.L)} MJ/kg.`)+(src.kgs!==null?` Portata ${fmt(src.kgs*3600)} kg/h.`:' Portata non inserita.')
+  :gas?'Compila prima la tabella della <a href="#gas">sezione 7.1</a>.':'Compila prima la <a href="#liq">sezione 7.2</a> con l’analisi elementare (C, H, …).';
  const o2=byO2?num('c-o2',0,20.9,false,'Serve un valore da 0 a meno di 20,9%.'):undefined,ex=byO2?undefined:num('c-ex',0,1e4,false,'Serve un valore di 0 o più.');
  const p=num('c-p',.5,100,false,'Serve una pressione assoluta tra 0,5 e 100 bara.'),hrs=num('c-h',1e-9,8784.0001,true,'Le ore in un anno sono al massimo 8784.');
  const nox=num('c-nox',1e-12,1e9,true,'Deve essere un numero maggiore di zero.'),o2m=num('c-o2m',0,20.5,true,'Serve un valore da 0 a 20,5%.'),ref=custom?num('c-refx',0,20.5,false,'Serve un valore da 0 a 20,5%.'):Number($('c-ref').value);
@@ -221,7 +221,7 @@ function runComb(){
  out.innerHTML=h;
 }
 
-/* 6.4 Acqua nel gas naturale */
+/* 7.4 Acqua nel gas naturale */
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
 const card=(l,v,u)=>`<div class="state-card"><span>${l}</span><div class="big"><strong>${v}</strong> <span>${u}</span></div></div>`;
 const WU={'mg/Sm³':1,'mg/Nm³':273.15/288.15,'lb/MMscf':H.MG_PER_LBMM,'ppmv':18015.28*(101325/(8.314462618*288.15))/1e6};

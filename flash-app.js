@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 // Sezioni aggiuntive dei moduli 3 e 4: calcolo PQ / TQ (acqua e ammoniaca) e miscela (solo acqua).
-const F=aiutoFluid,$=id=>document.getElementById(id),WATER=document.body.dataset.fluid==='h2o',KEY='aiuto-flash-'+(WATER?'h2o':'nh3');
+const F=aiutoFluid,$=id=>document.getElementById(id),WATER=document.body.dataset.fluid==='h2o',KEY='aiuto-flash-'+document.body.dataset.fluid;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
@@ -22,7 +22,7 @@ function num(id,check){
  if(!t)return null;const v=parse(t),e=Number.isFinite(v)?check(v):'Non è un numero.';
  if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;return NaN;}return v;
 }
-const NAME=WATER?'acqua':'ammoniaca',PMIN=F.psat(F.TMIN+0.01),PCm=F.PC;
+const FL=document.body.dataset.fluid,NAME=WATER?'acqua':FL==='co2'?'CO₂':'ammoniaca',PMIN=F.psat(F.TMIN+0.01),PCm=F.PC;
 
 // Temperatura: unità → °C e ritorno; portata: unità → kg/h; duty: unità → kW.
 const TU={'°C':[t=>t,t=>t],'°F':[t=>(t-32)/1.8,t=>t*1.8+32],'K':[t=>t-273.15,t=>t+273.15]};
@@ -31,10 +31,10 @@ const QU={kW:1,MW:1000,W:.001,'kcal/h':4.1868/3600,'Mcal/h':4186.8/3600,'Btu/h':
 const TH=WATER?1073.15:F.TMAX;
 // Stato a P e h: bifasico se hf ≤ h ≤ hg, altrimenti monofase trovato per bisezione sulla temperatura.
 function statePH(P,h){
- if(P<PCm){const s=F.saturation({p:P});if(h>=s.f.h-1e-9&&h<=s.g.h+1e-9)return {T:s.T,P,x:Math.min(1,Math.max(0,(h-s.f.h)/(s.g.h-s.f.h))),h};}
- let a=F.TMIN+0.01,b=TH;if(F.single(a,P).h>h)return {err:'Entalpia troppo bassa: il fluido si solidificherebbe.'};if(F.single(b,P).h<h)return {err:`Entalpia troppo alta: oltre ${fix(TH-273.15,0)} °C.`};
+ if(P<PCm&&P>PMIN){const s=F.saturation({p:P});if(h>=s.f.h-1e-9&&h<=s.g.h+1e-9)return {T:s.T,P,x:Math.min(1,Math.max(0,(h-s.f.h)/(s.g.h-s.f.h))),h};}
+ let a=F.TMIN+0.01,b=TH;if(F.single(a,P).h>h)return {err:FL==='co2'&&P<=PMIN?'Sotto 5,18 bar la CO₂ liquida non esiste: con questa entalpia si forma neve carbonica (CO₂ solida) e gas, fuori dal campo di questo calcolo.':'Entalpia troppo bassa: il fluido si solidificherebbe.'};if(F.single(b,P).h<h)return {err:`Entalpia troppo alta: oltre ${fix(TH-273.15,0)} °C.`};
  for(let i=0;i<90;i++){const m=(a+b)/2;if(F.single(m,P).h>h)b=m;else a=m;}
- const T=(a+b)/2;return {T,P,x:P<PCm?(T>F.tsat(P)?1:0):null,h};
+ const T=(a+b)/2;return {T,P,x:P<=PMIN?1:P<PCm?(T>F.tsat(P)?1:0):null,h};
 }
 // Stato a T e h: pressione di saturazione se bifasico, altrimenti bisezione sulla pressione.
 function stateTH(T,h){
@@ -63,7 +63,7 @@ ${tfield('q-t2','Temperatura d’uscita')}
 ${field('q-q','Duty · Q',Object.keys(QU),'kW')}</div>
 <p class="muted">Duty positivo: calore fornito; negativo: calore tolto; zero: flash adiabatico (laminazione).</p>
 <div id="q-out" aria-live="polite"></div></form></section>`;
-function phase(s){if(s.x==null)return 'fluido supercritico';if(s.x<=0)return 'liquido';if(s.x>=1)return 'vapore';return 'bifasico';}
+function phase(s){if(s.x==null)return 'fluido supercritico';if(s.P<=PMIN)return s.x>=1?'gas':'liquido';if(s.x<=0)return 'liquido';if(s.x>=1)return 'vapore';return 'bifasico';}
 function runPQ(){
  const pq=$('q-mode').value==='pq',inp=$('q-in').value,sat=inp!=='tp',k=$('q-k').value,out=$('q-out'),TN=$('q-tu').value,tu=TU[TN];
  for(const el of document.querySelectorAll('#s-pq .unit-tag[data-k=T]'))el.textContent=TN;
@@ -73,7 +73,7 @@ function runPQ(){
  const needP1=!sat||k==='p',needT1=!sat||k==='t';
  const p1=needP1?num('q-p1',v=>{const P=toMPa(v,pu1);return P<=PMIN?'Sotto il punto triplo.':P>F.ui.pmax(300)?'Pressione troppo alta.':sat&&P>=PCm?'Oltre la pressione critica: non c’è saturazione.':'';}):0;
  const t1=needT1?tc(num('q-t1',v=>{const c=tu[0](v);return c<=TMn?'Sotto il punto triplo.':c>TH-273.15?'Temperatura troppo alta.':sat&&c>=TC?'Oltre la temperatura critica.':'';})):0;
- const p2=pq?num('q-p2',v=>{const P=toMPa(v,pu2);return P<=PMIN?'Sotto il punto triplo.':P>F.ui.pmax(300)?'Pressione troppo alta.':'';}):0;
+ const p2=pq?num('q-p2',v=>{const P=toMPa(v,pu2);return P<=1e-4?'Pressione troppo bassa.':P>F.ui.pmax(300)?'Pressione troppo alta.':'';}):0;
  const t2=pq?0:tc(num('q-t2',v=>{const c=tu[0](v);return c<=TMn?'Sotto il punto triplo.':c>TH-273.15?'Temperatura troppo alta.':'';}));
  const mu=MU[$('q-m-u').value],m=(v=>v==null||Number.isNaN(v)?v:v*mu)(num('q-m',v=>v<=0?'Deve essere maggiore di zero.':''));
  const qk=QU[$('q-q-u').value],Q=(v=>v==null||Number.isNaN(v)?v:v*qk)(num('q-q',()=>''));save();

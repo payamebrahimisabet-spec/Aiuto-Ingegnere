@@ -1,4 +1,4 @@
-/* Modulo 05: costante dei gas, densità e portate, viscosità, Reynolds e fattore di attrito. Unità SI. */
+/* Modulo 06: costante dei gas, densità e portate, viscosità, Reynolds e fattore di attrito. Unità SI. */
 (function(root){
 'use strict';
 const R=8.31446261815324; // J/(mol·K), esatta (CODATA 2018)
