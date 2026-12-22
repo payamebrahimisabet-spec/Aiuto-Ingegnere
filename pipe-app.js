@@ -78,7 +78,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('#p-all tbody tr
 const PU=[['barg',1],['psig',0.0689475729],['kPag',0.01],['MPag',10],['kg/cm²g',0.980665]];
 const TU=[['°C',t=>t,t=>t],['°F',t=>(t-32)/1.8,t=>t*1.8+32]];
 $('s-rating').innerHTML=`<section class="panel"><h2>Rating delle flange · ASME B16.5</h2><form autocomplete="off"><div class="mix-top">
-${select('r-g','Gruppo di materiale',P.ORDER.map(k=>[k,P.GROUPS[k].name]),'1.1')}</div><p class="muted" id="r-spec"></p>
+${select('r-g','Gruppo di materiale',P.ORDER.map(k=>[k,P.GROUPS[k].name]),'1.1')}<label id="r-m-box">Materiale<select id="r-m" data-mem></select></label></div>
 <div class="mix-top">${qty('r-t','Temperatura di progetto',TU.map(u=>u[0]),'°C')}${qty('r-p','Pressione di progetto',PU.map(u=>u[0]),'barg')}</div>
 <p class="muted">Inserisci T, P o entrambe: con T ottieni la pressione massima di ogni classe, con P la temperatura massima, con entrambe la classe minima.</p>
 <div id="r-out" aria-live="polite"></div></form></section><section class="panel moody-panel"><h2>Diagramma pressione–temperatura</h2><figure id="r-chart"></figure></section>`;
@@ -87,40 +87,56 @@ function num(id,check){
  if(!t)return null;const v=parse(t),e=Number.isFinite(v)?check(v):'Non è un numero.';
  if(e){el.setAttribute('aria-invalid','true');m.textContent=e;m.hidden=false;return NaN;}return v;
 }
+// Materiali del gruppo scelto; senza un materiale preciso i limiti particolari restano da controllare a mano.
+function fillMat(){
+ const g=$('r-g').value,cur=$('r-m').value||mem['r-m'],l=[['','Tutto il gruppo'],...P.MATS[g].map(m=>[m[0],m[0]+(m[1]?` · max ${m[1]} °C`:'')])];
+ $('r-m').innerHTML=options(l,l.some(o=>o[0]===cur)?cur:'');
+}
+const CARE={g:'uso prolungato ammesso ma sconsigliato (grafitizzazione)',c:'uso prolungato ammesso ma sconsigliato',k:'solo con carbonio ≥ 0,04%'};
 function runRating(){
- const g=$('r-g').value,G=P.GROUPS[g],pu=PU.find(u=>u[0]===$('r-p-u').value),tu=TU.find(u=>u[0]===$('r-t-u').value);
- $('r-spec').textContent=`Materiali: ${G.spec}.`;
+ const g=$('r-g').value,mat=$('r-m').value,M=P.MATS[g].find(m=>m[0]===mat),lim=P.limit(g,mat),G=P.GROUPS[g],pu=PU.find(u=>u[0]===$('r-p-u').value),tu=TU.find(u=>u[0]===$('r-t-u').value);
  const tmaxC=G.T[G.T.length-1];
- const tv=num('r-t',v=>{const c=tu[1](v);return c<P.TMIN-1e-9?`Sotto −29 °C la tabella non vale: servono materiali e prove per bassa temperatura.`:c>tmaxC+1e-9?`Oltre ${tmaxC} °C il gruppo ${g} non ha rating.`:'';});
+ const tv=num('r-t',v=>{const c=tu[1](v);return c<-200?'Fuori campo.':c>lim+1e-9?(lim<tmaxC?`${mat}: la B16.5 non ammette l’uso oltre ${fmt(tu[2](lim),4)} ${tu[0]}.`:`Oltre ${fmt(tu[2](tmaxC),4)} ${tu[0]} il gruppo ${g} non ha rating.`):'';});
  const pv=num('r-p',v=>v<0?'Serve una pressione relativa positiva.':'');save();
  const T=tv==null||Number.isNaN(tv)?null:tu[1](tv),Pb=pv==null||Number.isNaN(pv)?null:pv*pu[1];
  const fP=b=>fmt(b/pu[1],4),fT=c=>fmt(tu[2](c),4);
  let h='';
  if(T===null&&Pb===null){$('r-out').innerHTML='';chart(g,null,null);return;}
- const rows=P.CLASSES.map((c,i)=>{const pm=T!==null?P.pmax(g,i,T):undefined,tm=Pb!==null?P.tmax(g,i,Pb):undefined,ok=T!==null&&Pb!==null?pm!=null&&Pb<=pm+1e-9:null;return {c,pm,tm,ok};});
+ const rows=P.CLASSES.map((c,i)=>{const pm=T!==null?P.pmax(g,i,T):undefined,tm=Pb!==null?((x)=>x==null?x:Math.min(x,lim))(P.tmax(g,i,Pb)):undefined,ok=T!==null&&Pb!==null?pm!=null&&Pb<=pm+1e-9:null;return {c,pm,tm,ok};});
  if(T!==null&&Pb!==null){
   const best=rows.find(r=>r.ok);
   h+=`<div class="spec-verdict ${best?'good':'bad'}"><b>${best?`✓ Classe minima: ${best.c}`:'✗ Nessuna classe B16.5 basta'}</b>${best?` · a ${fT(T)} ${tu[0]} regge fino a ${fP(best.pm)} ${pu[0]}.`:` a ${fT(T)} ${tu[0]} e ${fP(Pb)} ${pu[0]}.`}</div>`;
  }
- h+=`<table class="units plain spec"><thead><tr><th scope="col">Classe</th>${T!==null?`<th scope="col">P max a ${fT(T)} ${tu[0]}</th>`:''}${Pb!==null?`<th scope="col">T max a ${fP(Pb)} ${pu[0]}</th>`:''}${T!==null&&Pb!==null?'<th scope="col">Esito</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr${r.ok===false?' class="dim"':''}><th scope="row">${r.c}</th>${T!==null?`<td>${r.pm==null?'—':fP(r.pm)+' '+pu[0]}</td>`:''}${Pb!==null?`<td>${r.tm==null?'—':(r.tm>=tmaxC-1e-9?'≥ ':'')+fT(r.tm)+' '+tu[0]}</td>`:''}${r.ok===null?'':`<td>${r.ok?'✓ OK':'✗ No'}</td>`}</tr>`).join('')}</tbody></table>`;
- const notes=[];if(G.note&&((T!==null&&T>G.noteT)||(T===null&&Pb!==null)))notes.push(G.note);
- if(T!==null&&T<38)notes.push('Tra −29 e 38 °C vale il rating della prima riga.');
- h+=notes.map(n=>`<p class="muted">${esc(n)}</p>`).join('')+'<p class="muted">Pressioni relative. Valori intermedi interpolati linearmente, come ammesso dalla norma.</p>';
+ h+=`<table class="units plain spec"><thead><tr><th scope="col">Classe</th>${T!==null?`<th scope="col">P max a ${fT(T)} ${tu[0]}</th>`:''}${Pb!==null?`<th scope="col">T max a ${fP(Pb)} ${pu[0]}</th>`:''}${T!==null&&Pb!==null?'<th scope="col">Esito</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr${r.ok===false?' class="dim"':''}><th scope="row">${r.c}</th>${T!==null?`<td>${r.pm==null?'—':fP(r.pm)+' '+pu[0]}</td>`:''}${Pb!==null?`<td>${r.tm==null?'—':(r.tm>=lim-1e-9?(lim<tmaxC?'limite ':'≥ '):'')+fT(r.tm)+' '+tu[0]}</td>`:''}${r.ok===null?'':`<td>${r.ok?'✓ OK':'✗ No'}</td>`}</tr>`).join('')}</tbody></table>`;
+ const notes=[],hot=T!==null?T:Pb!==null?1e9:0,show=c=>`${fmt(tu[2](c),4)} ${tu[0]}`;
+ if(M){if(M[2]&&hot>M[2])notes.push(`${mat} sopra ${show(M[2])}: ${CARE[M[3]]}.`);}
+ else{
+  // Senza materiale: elenca i limiti superati (con T) o tutti quelli del gruppo (con la sola P).
+  const by={};for(const m of P.MATS[g])if(m[1]&&hot>m[1])(by[m[1]]??=[]).push(m[0].replace(/ \(.*/,''));
+  const no=Object.entries(by).map(([t,l])=>`${l.join(', ')} oltre ${show(+t)}`);
+  if(no.length)h+=`<div class="alert alert-standard"><strong>⚠ Limiti di temperatura</strong> Non ammessi dalla B16.5: ${esc(no.join('; '))}. Scegli il materiale per applicare il suo limite.</div>`;
+  const w=[...new Set(P.MATS[g].filter(m=>m[2]&&hot>m[2]).map(m=>m[2]+'|'+m[3]))].map(x=>x.split('|'));
+  for(const [t,k] of w)notes.push(`${P.MATS[g].filter(m=>m[2]==t&&m[3]===k).map(m=>m[0]).join(', ')} sopra ${show(+t)}: ${CARE[k]}.`);
+ }
+ if(T!==null&&T<P.TMIN-1e-9)h+='<div class="alert alert-standard"><strong>⚠ Sotto −29 °C</strong> Vale al massimo il rating a −29 °C, e solo con un materiale idoneo alla bassa temperatura: verifica le prove di resilienza (per i tubi B31.3, 323.2.2).</div>';
+ else if(T!==null&&T<38)notes.push('Tra −29 e 38 °C vale il rating della prima riga.');
+ if(T!==null&&T>200)notes.push(T>400?'Sopra 400 °C (200 °C per la classe 150) la B16.5 avverte che i giunti possono perdere se ci sono forti carichi esterni o gradienti termici.':'Sopra 200 °C la B16.5 avverte che i giunti in classe 150 possono perdere se ci sono forti carichi esterni o gradienti termici.');
+ h+=notes.map(n=>`<p class="muted">${esc(n)}</p>`).join('')+'<p class="muted">Pressioni relative. Valori intermedi interpolati linearmente, come ammesso dalla norma. Se le due flange sono di materiali diversi vale il rating più basso.</p>';
  $('r-out').innerHTML=h;chart(g,T,Pb);
 }
 function chart(g,T,Pb){
- const G=P.GROUPS[g],W=innerWidth<700?460:620,H=innerWidth<700?380:420,L=46,R=50,top=30,B=56,t0=-29,t1=G.T[G.T.length-1],p0=1,p1=500;
+ const G=P.GROUPS[g],lim=P.limit(g,$('r-m').value),W=innerWidth<700?460:620,H=innerWidth<700?380:420,L=46,R=50,top=30,B=56,t0=-29,t1=G.T[G.T.length-1],p0=1,p1=500;
  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=p=>top+Math.log10(p1/p)/Math.log10(p1/p0)*(H-top-B);
  const tx=(x,y,s,c='')=>`<text x="${x}" y="${y}" class="${c}">${s}</text>`;
  let s='';
  for(let t=0;t<=t1;t+=100)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${H-B}" class="ts-grid"/>${tx(X(t),H-B+20,t,'sk-center')}`;
  for(const p of [1,2,5,10,20,50,100,200,500])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(p)}" y2="${Y(p)}" class="ts-grid"/>${tx(L-8,Y(p)+5,p,'sk-end')}`;
  const best=T!==null&&Pb!==null?P.CLASSES.findIndex((c,i)=>{const m=P.pmax(g,i,T);return m!=null&&Pb<=m+1e-9;}):-1;
- P.CLASSES.forEach((c,i)=>{const pts=G.T.map((t,j)=>[t,G.P[j][i]]).filter(x=>x[1]!=null);const d=pts.map(([t,p],j)=>`${j?'L':'M'}${X(t).toFixed(1)} ${Y(p).toFixed(1)}`).join('');
+ P.CLASSES.forEach((c,i)=>{const pts=[...G.T.filter(t=>t<lim),lim].map(t=>[t,P.pmax(g,i,t)]).filter(x=>x[1]!=null);const d=pts.map(([t,p],j)=>`${j?'L':'M'}${X(t).toFixed(1)} ${Y(p).toFixed(1)}`).join('');
   s+=`<path d="${d}" class="${i===best?'md-own':'md-curve'}"/>${tx(L+6,Y(pts[0][1])-6,c,'md-label')}`;});
- if(T!==null)s+=`<line x1="${X(T)}" x2="${X(T)}" y1="${top}" y2="${H-B}" class="md-drop"/>`;
+ if(T!==null&&T>=t0)s+=`<line x1="${X(T)}" x2="${X(T)}" y1="${top}" y2="${H-B}" class="md-drop"/>`;
  if(Pb!==null&&Pb>=p0)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(Math.min(Pb,p1))}" y2="${Y(Math.min(Pb,p1))}" class="md-drop"/>`;
- if(T!==null&&Pb!==null&&Pb>=p0&&Pb<=p1)s+=`<circle cx="${X(T)}" cy="${Y(Pb)}" r="9" class="ts-point"/>`;
+ if(T!==null&&T>=t0&&Pb!==null&&Pb>=p0&&Pb<=p1)s+=`<circle cx="${X(T)}" cy="${Y(Pb)}" r="9" class="ts-point"/>`;
  s+=tx(W-R,H-5,'Temperatura, °C','sk-end ts-axis');
  $('r-chart').innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating pressione-temperatura delle classi ASME B16.5, gruppo ${g}">${s}${tx(L-8,top-12,'bar g','ts-axis')}</svg><p class="muted">Curve: pressione massima di ogni classe (bar g, scala logaritmica) in funzione della temperatura. ${best>=0?'In blu la classe minima; punto rosa: condizione di progetto.':T!==null||Pb!==null?'Linee rosa: i valori inseriti.':''}</p>`;
 }
@@ -155,6 +171,7 @@ function runSpess(){
  if(mat==='a106'&&T>427)notes.push('Acciaio al carbonio sopra 427 °C: rischio di grafitizzazione nell’uso prolungato.');
  if(Pm/(S*E)>.385)notes.push('P/(S·E) > 0,385: la B31.3 chiede una verifica speciale.');
  if(mat==='a106'&&T<-29)notes.unshift('<b>⚠ Sotto −29 °C questi acciai non sono ammessi senza prove di resilienza.</b> Serve per esempio A333 Gr. 6, fino a −45 °C.');
+ else if(mat==='a106'&&T<0&&ok&&ok[1]>12.7)notes.unshift('Oltre 12,7 mm di spessore la temperatura minima senza prove di resilienza è più alta di −29 °C: vedi la figura 323.2.2A della B31.3.');
  if((mat==='s31803'||mat==='s32750')&&T>315)notes.push('Duplex: non oltre 315 °C.');
  out.innerHTML=`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?`✓ Schedule minimo: ${esc(ok[0])}`:'✗ Nessuno schedule basta'}</b>${ok?` · ${fix(ok[1],2)} mm per ${npsName(r[0])}.`:` per ${npsName(r[0])}.`}</div>`
  +`<div class="hv-cards">${card('Spessore di pressione · t',fix(t,2),'mm')}${card('Spessore nominale minimo',fix(tn,2),'mm',`t + c${tol?' e tolleranza':''}`)}</div>`
@@ -183,11 +200,11 @@ function runDil(){
 }
 
 const RUN={tubo:runTubo,rating:runRating,spess:runSpess,dil:runDil};
-fillNps();fillSch();fillEn();
+fillNps();fillSch();fillEn();fillMat();
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('input'))return;if(e.target.id==='p-t')runTubo();else if(s.id!=='s-tubo')RUN[s.id.slice(2)]();});
 document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;
- if(e.target.id==='p-nps')fillSch();if(e.target.id==='p-de')fillEn();for(const k of ['p-nps','p-sch','p-de','p-ent'])mem[k]=$(k).value;save();RUN[s.id.slice(2)]();});
+ if(e.target.id==='p-nps')fillSch();if(e.target.id==='p-de')fillEn();if(e.target.id==='r-g'){$('r-m').value='';mem['r-m']='';fillMat();}for(const k of ['p-nps','p-sch','p-de','p-ent'])mem[k]=$(k).value;save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'tubo';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 addEventListener('hashchange',go);go();runTubo();runRating();runSpess();runDil();
 })();
