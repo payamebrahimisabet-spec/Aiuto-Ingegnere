@@ -93,3 +93,7 @@ table.spec tr.dim td,table.spec tr.dim th{color:var(--muted)}
 table.sch tbody tr{cursor:pointer}table.sch tr.sel th,table.sch tr.sel td{background:var(--tint);color:var(--accent);font-weight:750}
 .units.hv.sch th:first-child{width:24%}.units.hv.sch td{white-space:nowrap}
 .hv-cards.one{grid-template-columns:1fr}.hv-cards.one .big strong{font-size:1.8rem}
+.reg-eq{margin:.6rem 0;padding:.7rem .8rem;border-radius:10px;background:var(--tint);display:flex;flex-direction:column;gap:4px}.reg-eq span{color:var(--muted);font-size:.85rem}.reg-eq b{font-size:1.02rem;overflow-wrap:anywhere}
+.reg-pt{fill:#c2185b;stroke:var(--bg);stroke-width:2}.reg-cmp tbody tr{cursor:pointer}.reg-cmp tr.sel th,.reg-cmp tr.sel td{background:var(--tint);color:var(--accent);font-weight:750}
+table.mix.reg th.num{width:2.2rem;text-align:center;color:var(--muted)}
+#g-chart{margin:0}

@@ -284,10 +284,10 @@ function runInt(){
 
 const RUN={mix:runMix,int:runInt,r:runR,gas:runGas,visc:runVisc,re:runRe};
 document.addEventListener('submit',e=>e.preventDefault());
-document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&e.target.matches('input')){delete si[e.target.id];RUN[s.id.slice(2)]();}});
+document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(s&&RUN[s.id.slice(2)]&&e.target.matches('input')){delete si[e.target.id];RUN[s.id.slice(2)]();}});
 const units={};for(const s of document.querySelectorAll('[data-unit]'))units[s.dataset.unit]=s.value;
 document.addEventListener('change',e=>{
- const el=e.target,s=el.closest('.calc');if(!s||!el.matches('select'))return;
+ const el=e.target,s=el.closest('.calc');if(!s||!RUN[s.id.slice(2)]||!el.matches('select'))return;
  const id=el.dataset.unit;
  if(id){
   const x=parse($(id).value),old=si[id]?.text===$(id).value?si[id].v:U.toSI(F[id].cat,units[id],x);
@@ -299,7 +299,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copiato';}catch{b.textContent='Non riuscito';}setTimeout(()=>b.textContent='Copia risultato',1500);});
 // Una sezione alla volta, con indirizzo proprio (#r, #gas, #visc, #re, #mix, #int).
 function go(){
- const h=location.hash.slice(1),k=RUN[h]?h:'r';
+ const h=location.hash.slice(1),k=RUN[h]?h:h==='reg'?null:'r';
  for(const x in RUN){$('s-'+x).hidden=x!==k;}
  for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);
 }
