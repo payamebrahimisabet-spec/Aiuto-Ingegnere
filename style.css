@@ -14,7 +14,7 @@ a{color:var(--link)}h1,h2,h3{line-height:1.15;margin:0}h2{font-size:1.25rem;font
 
 /* Testata e scelta della sezione */
 .top{padding:calc(8px + env(safe-area-inset-top)) 0 0}.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
-.top img{display:block;width:40px;height:40px;border-radius:4px;object-fit:cover}.top h1{font-size:1.5rem;font-weight:700;flex:1;min-width:0}
+.top img{display:block;width:40px;height:40px;border-radius:8px;object-fit:cover}.top h1{font-size:1.5rem;font-weight:700;flex:1;min-width:0}
 .top>.wrap>a:last-child{display:flex;align-items:center;min-height:44px;font-weight:600;white-space:nowrap}
 .sub{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.sub a{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 12px;border-radius:22px;background:var(--tint);color:var(--ink);text-decoration:none;font-weight:600}.sub b{font-weight:400}
 .sub a[aria-current]{background:var(--ink);color:var(--on-ink)}
@@ -123,3 +123,7 @@ footer{padding:14px 0 calc(24px + env(safe-area-inset-bottom));font-size:1rem;di
 .props.many tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);padding:7px 0}.props.many th,.props.many td{border:0;padding:2px 3px}.props.many thead th:first-child{display:none}.props.many thead th{text-align:right}.props.many th[scope=row],.props.many .group th{grid-column:1/-1}.props.many .group th{padding-top:12px}.props.many td{font-size:1.05rem}}
 @media(max-width:359px){:root{--gut:56px;--node:46px;--x:23px}.wrap{width:calc(100% - 28px)}.big strong{font-size:2.9rem}.qty{grid-template-columns:minmax(0,1fr) minmax(0,142px)}.qty-row{grid-template-columns:minmax(0,1fr) 68px}.qty-row input:not([type=checkbox]){font-size:1.1rem;padding:6px}.tile i{display:none}.qty-row select{padding-left:5px}.tile{padding:6px 8px;gap:8px}.flow.mixer{--x1:10px;--x2:36px}}
 @media(min-width:701px){.top h1+a{font-size:1.1rem}.top h1{font-size:1.8rem}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.full{grid-column:span 2}.qty{grid-template-columns:minmax(0,1fr) minmax(0,260px)}.qty-row{grid-template-columns:minmax(0,1fr) 110px}.big strong{font-size:4.2rem}.mix-top{display:block}.flow-in .qty,.node .qty,.field-box .qty,.flow-in>label,.flow-in .mix-top>label,.flow-in form>label,.flow-out>.first{max-width:440px}}
+/* Computer e schermi grandi: stessa disposizione, tutto più grande in proporzione. Il telefono non cambia. */
+@media(min-width:1000px){.wrap{zoom:1.1}.home .wrap{zoom:1.15}.home .wrap{width:min(820px,calc(100% - 40px))}.top .wrap{gap:18px;min-height:84px;padding-top:8px}.top img{width:72px;height:72px;border-radius:15px}.home .top img{width:92px;height:92px;border-radius:19px}.top h1{font-size:2.2rem}.home h1{font-size:2.7rem}.home .tile{min-height:84px}.home .tile svg{width:42px;height:42px}}
+@media(min-width:1400px){.wrap{zoom:1.2}.home .wrap{zoom:1.3}}
+@media(min-width:1800px){.wrap{zoom:1.3}.home .wrap{zoom:1.45}}
