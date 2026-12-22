@@ -18,6 +18,8 @@ near(P.thickness(4,168.3,137.895,1,1,.4),4*168.3/(2*(137.895+1.6)),1e-12);near(P
 near(P.yCoef('f',496),.45,1e-9);near(P.yCoef('a',700),.7,1e-12);
 // Dilatazione: acciaio al carbonio da 70 a 400 °F = 2,70 in/100 ft (B31.3 tabella C-1).
 near(P.expansion('cs',30.48,21.1111,204.4444).dL/25.4,2.70,1e-6);
+// Ai limiti accettati dal campo (−34,5 e 538 °C) la dilatazione è definita: prima il calcolo si fermava.
+{const P=require('./pipe.js');for(const id in P.EXP)for(const [a,b] of [[20,538],[-34.5,20],[537.7778,20]])if(!P.expansion(id,10,a,b))throw new Error('dilatazione al limite');}
 console.log('Test tubazioni superati.');
 // B16.5-2020: gruppo 1.15 rivisto da 600 °C, LF3 nel gruppo 1.1, limiti dei materiali.
 near(P.pmax('1.15',1,600),18.6,1e-12);near(P.pmax('1.15',5,650),41.1,1e-12);

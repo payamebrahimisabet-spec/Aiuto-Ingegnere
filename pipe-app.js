@@ -105,7 +105,7 @@ function runRating(){
  const rows=P.CLASSES.map((c,i)=>{const pm=T!==null?P.pmax(g,i,T):undefined,tm=Pb!==null?((x)=>x==null?x:Math.min(x,lim))(P.tmax(g,i,Pb)):undefined,ok=T!==null&&Pb!==null?pm!=null&&Pb<=pm+1e-9:null;return {c,pm,tm,ok};});
  if(T!==null&&Pb!==null){
   const best=rows.find(r=>r.ok);
-  h+=`<div class="spec-verdict ${best?'good':'bad'}"><b>${best?`✓ Classe minima: ${best.c}`:'✗ Nessuna classe B16.5 basta'}</b>${best?` · a ${fT(T)} ${tu[0]} regge fino a ${fP(best.pm)} ${pu[0]}.`:` a ${fT(T)} ${tu[0]} e ${fP(Pb)} ${pu[0]}.`}</div>`;
+  h+=`<div class="spec-verdict ${best?'good':'bad'}"><b>${best?`✓ Classe minima: ${best.c}`:'✗ Nessuna classe B16.5 basta'}</b>${best?` A ${fT(T)} ${tu[0]} regge fino a ${fP(best.pm)} ${pu[0]}.`:` A ${fT(T)} ${tu[0]} e ${fP(Pb)} ${pu[0]}.`}</div>`;
  }
  h+=`<table class="units plain spec"><thead><tr><th scope="col">Classe</th>${T!==null?`<th scope="col">P max a ${fT(T)} ${tu[0]}</th>`:''}${Pb!==null?`<th scope="col">T max a ${fP(Pb)} ${pu[0]}</th>`:''}${T!==null&&Pb!==null?'<th scope="col">Esito</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr${r.ok===false?' class="dim"':''}><th scope="row">${r.c}</th>${T!==null?`<td>${r.pm==null?'—':fP(r.pm)+' '+pu[0]}</td>`:''}${Pb!==null?`<td>${r.tm==null?'—':(r.tm>=lim-1e-9?(lim<tmaxC?'limite ':'≥ '):'')+fT(r.tm)+' '+tu[0]}</td>`:''}${r.ok===null?'':`<td>${r.ok?'✓ OK':'✗ No'}</td>`}</tr>`).join('')}</tbody></table>`;
  const notes=[],hot=T!==null?T:Pb!==null?1e9:0,show=c=>`${fmt(tu[2](c),4)} ${tu[0]}`;
@@ -114,11 +114,11 @@ function runRating(){
   // Senza materiale: elenca i limiti superati (con T) o tutti quelli del gruppo (con la sola P).
   const by={};for(const m of P.MATS[g])if(m[1]&&hot>m[1])(by[m[1]]??=[]).push(m[0].replace(/ \(.*/,''));
   const no=Object.entries(by).map(([t,l])=>`${l.join(', ')} oltre ${show(+t)}`);
-  if(no.length)h+=`<div class="alert alert-standard"><strong>⚠ Limiti di temperatura</strong> Non ammessi dalla B16.5: ${esc(no.join('; '))}. Scegli il materiale per applicare il suo limite.</div>`;
+  if(no.length)h+=`<div class="alert alert-standard"><strong>Limiti di temperatura</strong> Non ammessi dalla B16.5: ${esc(no.join('; '))}. Scegli il materiale per applicare il suo limite.</div>`;
   const w=[...new Set(P.MATS[g].filter(m=>m[2]&&hot>m[2]).map(m=>m[2]+'|'+m[3]))].map(x=>x.split('|'));
   for(const [t,k] of w)notes.push(`${P.MATS[g].filter(m=>m[2]==t&&m[3]===k).map(m=>m[0]).join(', ')} sopra ${show(+t)}: ${CARE[k]}.`);
  }
- if(T!==null&&T<P.TMIN-1e-9)h+='<div class="alert alert-standard"><strong>⚠ Sotto −29 °C</strong> Vale al massimo il rating a −29 °C, e solo con un materiale idoneo alla bassa temperatura: verifica le prove di resilienza (per i tubi B31.3, 323.2.2).</div>';
+ if(T!==null&&T<P.TMIN-1e-9)h+='<div class="alert alert-standard"><strong>Sotto −29 °C</strong> Vale al massimo il rating a −29 °C, e solo con un materiale idoneo alla bassa temperatura: verifica le prove di resilienza (per i tubi B31.3, 323.2.2).</div>';
  else if(T!==null&&T<38)notes.push('Tra −29 e 38 °C vale il rating della prima riga.');
  if(T!==null&&T>200)notes.push(T>400?'Sopra 400 °C (200 °C per la classe 150) la B16.5 avverte che i giunti possono perdere se ci sono forti carichi esterni o gradienti termici.':'Sopra 200 °C la B16.5 avverte che i giunti in classe 150 possono perdere se ci sono forti carichi esterni o gradienti termici.');
  h+=notes.map(n=>`<p class="muted">${esc(n)}</p>`).join('')+'<p class="muted">Pressioni relative. Valori intermedi interpolati linearmente, come ammesso dalla norma. Se le due flange sono di materiali diversi vale il rating più basso.</p>';
@@ -138,7 +138,7 @@ function chart(g,T,Pb){
  if(Pb!==null&&Pb>=p0)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(Math.min(Pb,p1))}" y2="${Y(Math.min(Pb,p1))}" class="md-drop"/>`;
  if(T!==null&&T>=t0&&Pb!==null&&Pb>=p0&&Pb<=p1)s+=`<circle cx="${X(T)}" cy="${Y(Pb)}" r="9" class="ts-point"/>`;
  s+=tx(W-R,H-5,'Temperatura, °C','sk-end ts-axis');
- $('r-chart').innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating pressione-temperatura delle classi ASME B16.5, gruppo ${g}">${s}${tx(L-8,top-12,'bar g','ts-axis')}</svg><p class="muted">Curve: pressione massima di ogni classe (bar g, scala logaritmica) in funzione della temperatura. ${best>=0?'In blu la classe minima; punto rosa: condizione di progetto.':T!==null||Pb!==null?'Linee rosa: i valori inseriti.':''}</p>`;
+ $('r-chart').innerHTML=`<svg class="vessel-sketch moody" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating pressione-temperatura delle classi ASME B16.5, gruppo ${g}">${s}${tx(L-8,top-16,'bar g','ts-axis')}</svg><p class="muted">Curve: pressione massima di ogni classe (bar g, scala logaritmica) in funzione della temperatura. ${best>=0?'In blu la classe minima; punto arancio: condizione di progetto.':T!==null||Pb!==null?'Linee arancio: i valori inseriti.':''}</p>`;
 }
 
 /* 8.3 Spessore minimo, ASME B31.3 */
@@ -171,10 +171,10 @@ function runSpess(){
  if(man&&T>=427||!man&&kind!=='f'&&T>510)notes.push(`Tubi saldati: qui W = 1, ma la tabella 302.3.5 dà valori minori ${man?'per i Cr-Mo da 427 °C e per gli inox austenitici oltre 510 °C':'oltre 510 °C'}. Per i tubi senza saldatura W = 1 è corretto.`);
  if(mat==='a106'&&T>427)notes.push('Acciaio al carbonio sopra 427 °C: rischio di grafitizzazione nell’uso prolungato.');
  if(Pm/(S*E)>.385)notes.push('P/(S·E) > 0,385: la B31.3 chiede una verifica speciale.');
- if(mat==='a106'&&T<-29)notes.unshift('<b>⚠ Sotto −29 °C questi acciai non sono ammessi senza prove di resilienza.</b> Serve per esempio A333 Gr. 6, fino a −45 °C.');
+ if(mat==='a106'&&T<-29)notes.unshift('<b>Sotto −29 °C questi acciai non sono ammessi senza prove di resilienza.</b> Serve per esempio A333 Gr. 6, fino a −45 °C.');
  else if(mat==='a106'&&T<0&&ok&&ok[1]>12.7)notes.unshift('Oltre 12,7 mm di spessore la temperatura minima senza prove di resilienza è più alta di −29 °C: vedi la figura 323.2.2A della B31.3.');
  if((mat==='s31803'||mat==='s32750')&&T>315)notes.push('Duplex: non oltre 315 °C.');
- out.innerHTML=`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?`✓ Schedule minimo: ${esc(ok[0])}`:'✗ Nessuno schedule basta'}</b>${ok?` · ${fix(ok[1],2)} mm per ${npsName(r[0])}.`:` per ${npsName(r[0])}.`}</div>`
+ out.innerHTML=`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?`✓ Schedule minimo: ${esc(ok[0])}`:'✗ Nessuno schedule basta'}</b>${ok?` ${fix(ok[1],2)} mm per ${npsName(r[0])}.`:` Per ${npsName(r[0])}.`}</div>`
  +`<div class="hv-cards">${card('Spessore di pressione · t',fix(t,2),'mm')}${card('Spessore nominale minimo',fix(tn,2),'mm',`t + c${tol?' e tolleranza':''}`)}</div>`
  +list([['Tensione ammissibile S',fmt(S,4),'MPa'],['Coefficiente Y',fix(Y,2),''],['Efficienza E · fattore W',`${fix(E,2)} · ${fix(W,2)}`,''],['Spessore minimo t + c',fix(tm,2),'mm']])
  +`<table class="units plain hv sch"><thead><tr><th scope="col">Schedule</th><th scope="col">s, mm</th><th scope="col">P max, ${pu[0]}</th><th scope="col">Esito</th></tr></thead><tbody>${sch.map(([s,ts])=>{const pa=P.pAllow(ts*(1-tol)-c,D,S,E,W,Y)*10/pu[1],good=pa>=pv-1e-9;return `<tr${ok&&s===ok[0]?' class="sel"':''}><th scope="row">${esc(s)}</th><td>${fix(ts,2)}</td><td>${fmt(pa,4)}</td><td>${good?'✓':'✗'}</td></tr>`;}).join('')}</tbody></table>`

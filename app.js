@@ -52,7 +52,7 @@ function check(ask){
  const found=aiutoRules(readGeometry(),q);
  for(const r of found)message(r.field,r.text,r.level);
  const list=(level,title)=>{const f=found.filter(r=>r.level===level);return f.length?`<div class="alert alert-${level}"><strong>${title}</strong><ul>${f.map(r=>`<li><b class="sym">${symbolOf(r.field)}</b> ${r.text}</li>`).join('')}</ul></div>`:'';};
- const html=list('error','⛔ Quote impossibili')+list('standard','⚠ Fuori standard');
+ const html=list('error','Quote impossibili')+list('standard','Fuori standard');
  if(alerts.innerHTML!==html)alerts.innerHTML=html;
  return {missing,bad,errors:found.filter(r=>r.level==='error')};
 }

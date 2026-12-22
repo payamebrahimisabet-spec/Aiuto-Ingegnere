@@ -34,7 +34,7 @@ function flow(id){const t=$(id).value.trim(),v=parse(t),bad=t&&!(v>0);$(id+'-msg
 
 /* 7.1 Gas */
 $('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autocomplete="off"><div class="mix-top">${select('g-basis','Composizione in',[['mol','% molare (= % volume)'],['mass','% in massa']],'mol')}${select('g-unit','Unità del potere calorifico',['MJ/kg','kcal/kg','Btu/lb',...VOL.map(v=>v[0]),'MJ/kmol'],'MJ/Nm³')}${select('g-t','Temperatura di combustione',[['25','25 °C'],['15','15 °C (contratti gas)']],'25')}${flowBox('g-q',['Nm³/h','Sm³/h','kg/h','kmol/h'],'Nm³/h')}</div>
-<p class="muted">Scegli i componenti dall’elenco. Puoi anche incollare due colonne da Excel (nome o formula e %). Le colonne verdi sono i risultati.</p>
+<p class="muted">Scegli i componenti dall’elenco. Puoi anche incollare due colonne da Excel (nome o formula e %). Le colonne arancio sono i risultati.</p>
 <div class="table-scroll"><table class="mix"><thead id="g-head"></thead><tbody id="g-rows"></tbody><tfoot id="g-foot"></tfoot></table></div>
 <div class="mix-actions"><button type="button" id="g-add">+ Aggiungi riga</button><button type="button" id="g-copy" class="ghost">Copia risultati</button></div><div id="g-out" aria-live="polite"></div>
 <h3>Specifica di rete</h3><div class="mix-top">${select('g-spec','Confronta con',[['no','Nessuna'],['it','Italia · rete di trasporto'],['custom','Limiti personalizzati']],'it')}</div>
@@ -65,7 +65,7 @@ function spec(){
   rows.push([l,fmt(v),a!=null&&b!=null?`${fmt(a)} – ${fmt(b)}`:a!=null?`≥ ${fmt(a)}`:`≤ ${fmt(b)}`,ok]);}
  for(const [f,max] of S.comp){const v=pct(f),ok=v<=max;if(!ok)fail++;rows.push([`${pretty(f)}, % mol`,fmt(v),`≤ ${fmt(max)}`,ok]);}
  if(!rows.length){out.innerHTML='<p class="muted">Inserisci almeno un limite.</p>';return;}
- out.innerHTML=`<div class="spec-verdict ${fail?'bad':'good'}"><b>${fail?'✗ Fuori specifica':'✓ In specifica'}</b> · ${esc(S.name)}${fail?`: ${fail} parametr${fail>1?'i':'o'} fuori limite.`:'.'}</div>`
+ out.innerHTML=`<div class="spec-verdict ${fail?'bad':'good'}"><b>${fail?'✗ Fuori specifica':'✓ In specifica'}</b> ${esc(S.name[0].toUpperCase()+S.name.slice(1))}${fail?`: ${fail} parametr${fail>1?'i':'o'} fuori limite.`:'.'}</div>`
  +`<table class="units plain spec"><thead><tr><th scope="col">Parametro</th><th scope="col">Valore</th><th scope="col">Limite</th><th scope="col">Esito</th></tr></thead><tbody>${rows.map(([l,v,lim,ok])=>`<tr${ok?'':' class="bad"'}><th scope="row">${l}</th><td>${v}</td><td>${lim}</td><td>${ok?'✓ OK':'✗ Fuori'}</td></tr>`).join('')}</tbody></table>`
  +(near.length?notes([[`${near.join(' e ')} entro lo 0,3% da un limite: verifica con l’analisi e il calcolo ufficiali.`]]):'')+(missing.length?notes([[`Senza fattore di somma ISO 6976 per ${missing.map(esc).join(', ')}: per questi componenti uso il gas ideale.`]]):'')
  +`<p class="muted">Gas reale come ISO 6976:2016 (Z = ${fmt(Z,6)}). Calcolo a 15 °C di combustione e su Sm³ a 15 °C, come nella specifica${$('g-t').value==='15'?'':', anche se sopra hai scelto 25 °C'}. Punti di rugiada, zolfo e composti in tracce non si ricavano da questa tabella.</p>`;
@@ -244,7 +244,7 @@ function runH2o(){
  if(md==='w'){td=tv;w=H.waterContent(td,p);}else{w=wv*WU[wu];td=H.waterDew(w,p);if(td==null){out.innerHTML='<p class="muted">Contenuto troppo basso: rugiada sotto −60 °C.</p>';return;}}
  const d70=H.waterDew(w,71.01325),ok=w<=lim*(1+1e-9);
  out.innerHTML=`<div class="hv-cards">${md==='w'?Object.keys(WU).slice(0,4).map(u=>card(`Contenuto d’acqua`,fmt(w/WU[u],4),u)).join(''):card('Punto di rugiada dell’acqua',fix(td,2),'°C')+card('A 70 barg',d70==null?'< −60':fix(d70,2),'°C')}</div>`
- +`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?'✓ Entro':'✗ Oltre'} la specifica di rete</b> · rugiada ≤ −5 °C a 70 barg, cioè al massimo ${fmt(lim,4)} mg/Sm³ con questa correlazione${md==='w'?`; questo gas a 70 barg ha la rugiada a ${d70==null?'meno di −60':fix(d70,2)} °C`:''}.</div>`
+ +`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?'✓ Entro':'✗ Oltre'} la specifica di rete</b> Rugiada ≤ −5 °C a 70 barg, cioè al massimo ${fmt(lim,4)} mg/Sm³ con questa correlazione${md==='w'?`; questo gas a 70 barg ha la rugiada a ${d70==null?'meno di −60':fix(d70,2)} °C`:''}.</div>`
  +'<p class="muted">Correlazione di Bukacek per gas naturale dolce, incertezza circa ±5% sopra 0 °C. Sotto 0 °C e ad alta pressione può scostarsi di oltre il 10% dalla ISO 18453 (GERG-water), che è il metodo dei Codici di rete: usala per verifiche rapide. Non considera CO₂ e H₂S elevati né la formazione di idrati.</p>';
 }
 

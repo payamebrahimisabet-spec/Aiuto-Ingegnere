@@ -123,7 +123,8 @@ const EXP={
  cu:{name:'Rame',B:[-0.32,-0.21,-0.11,0,0.12,0.24,0.37,0.45,0.57,0.68,0.79,0.90,1.02,1.13,1.37,1.59,1.80,2.05,2.30,2.43,2.52,2.76,2.99,3.22,3.46,3.70,3.94,4.18,4.42,4.67,5.91,7.18,8.47,9.79,11.16,12.54]}
 };
 // Allungamento in mm/m tra 0 °F e T (°C); null fuori tabella.
-function expAt(id,T){const F=T*1.8+32,B=EXP[id].B;if(F<EXP_F[0]-1e-9||F>EXP_F[EXP_F.length-1]+1e-9)return null;for(let i=1;i<EXP_F.length;i++)if(F<=EXP_F[i]+1e-9)return (B[i-1]+(B[i]-B[i-1])*(F-EXP_F[i-1])/(EXP_F[i]-EXP_F[i-1]))*25.4/30.48;return null;}
+// I limiti della tabella (−30 e 1000 °F) non sono gradi Celsius tondi: entro 0,5 °F vale il valore estremo.
+function expAt(id,T){const B=EXP[id].B,lo=EXP_F[0],hi=EXP_F[EXP_F.length-1];let F=T*1.8+32;if(F<lo-.5||F>hi+.5)return null;F=Math.min(hi,Math.max(lo,F));for(let i=1;i<EXP_F.length;i++)if(F<=EXP_F[i]+1e-9)return (B[i-1]+(B[i]-B[i-1])*(F-EXP_F[i-1])/(EXP_F[i]-EXP_F[i-1]))*25.4/30.48;return null;}
 function expansion(id,L,T1,T2){const a=expAt(id,T1),b=expAt(id,T2);if(a==null||b==null)return null;const d=(b-a)*L;return {dL:d,perM:b-a,alpha:Math.abs(T2-T1)>1e-9?(b-a)/1000/(T2-T1):NaN};}
 const TMIN=-29;
 // Pressione massima (bar g) alla temperatura T (°C) per la classe di indice c: interpolazione lineare ammessa dalla norma.

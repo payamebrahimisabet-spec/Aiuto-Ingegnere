@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 if(!/^https?:$/.test(location.protocol)||/claude/.test(location.hostname))return;
-const mine=document.querySelector('.mast small').textContent.replace('v','').trim();
+const mine=document.querySelector('.top small,footer small').textContent.replace('v','').trim();
 let last=0;
 const target=v=>{const u=new URL(location.href);u.searchParams.set('v',v);return u;};
 async function check(first){

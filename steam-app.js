@@ -176,7 +176,7 @@ function render(cols,title,note){
 }
 function warnings(o){
  const w=S.ui.notes(o,show);
- return w.length?`<div class="alert alert-standard"><strong>⚠ Attenzione</strong><ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
+ return w.length?`<div class="alert alert-standard"><strong>Attenzione</strong><ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
 }
 // Diagramma T-s: campana di saturazione, isobara e punto di stato.
 const dome=(()=>{const f=[],g=[];for(let i=0;i<=90;i++){const t=S.TMIN+(S.TC-S.TMIN)*(1-(1-i/90)**2),q=S.saturation({T:t});f.push([q.f.s,t,q.p,'Liquido saturo']);g.push([q.g.s,t,q.p,'Vapore saturo']);}return [...f,...g.reverse()];})();
@@ -205,7 +205,7 @@ function draw(o){
  ${S.ui.chart.labels.map(([t,s,T])=>txt(X(s),Y(T),t,'sk-center')).join('')}
  ${endLabel?txt(Math.min(X(endLabel[0])-10,W-right),Math.max(top+16,Y(endLabel[1])+16),show('p',o.p,4),'sk-end ts-iso-label'):''}
  ${o?`<circle cx="${X(o.s)}" cy="${Y(o.T)}" r="9" class="ts-point"/>`:''}
- <g class="ts-hover" hidden><circle r="6" class="ts-dot"/></g></svg><p class="muted ts-tip" aria-live="off">${o?'Punto rosa: il tuo stato. Linea tratteggiata: isobara. ':'Campana di saturazione. '}Tocca una curva per leggerne i valori.</p>`;
+ <g class="ts-hover" hidden><circle r="6" class="ts-dot"/></g></svg><p class="muted ts-tip" aria-live="off">${o?'Punto arancio: il tuo stato. Linea tratteggiata: isobara. ':'Campana di saturazione. '}Tocca una curva per leggerne i valori.</p>`;
 }
 const tipDefault=()=>diagram.querySelector('.ts-tip');
 diagram.addEventListener('pointermove',hover);diagram.addEventListener('pointerdown',hover);
