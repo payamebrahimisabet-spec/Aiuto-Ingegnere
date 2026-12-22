@@ -31,7 +31,7 @@ const MODELS={
  p6:{name:'Polinomiale di 6° grado',eq:'y = a + b·x + … + g·x⁶',need:7,deg:6},
  exp:{name:'Esponenziale',eq:'y = a·e^(b·x)',need:2},
  pow:{name:'Potenza',eq:'y = a·x^b',need:2},
- log:{name:'Logaritmica',eq:'y = a + b·ln(x)',need:2},
+ log:{name:'Logaritmica in x',eq:'y = a + b·ln(x)',need:2},
  inv:{name:'Iperbolica',eq:'y = a + b/x',need:2},
  arr:{name:'Arrhenius / Clausius-Clapeyron',eq:'y = a·e^(b/x)',need:2},
  ant:{name:'Antoine',eq:'log₁₀(y) = A − B/(C + x)',need:3},
@@ -44,12 +44,16 @@ const TR={none:{g:y=>y,inv:v=>v,lab:'y'},log10:{g:Math.log10,inv:v=>10**v,lab:'l
 // Modelli in cui la trasformazione di y è già nella forma (o la scelta riguarda solo la base del logaritmo, Antoine).
 const OWN={exp:1,pow:1,arr:1};
 function form(id,tr='none'){
- const M=MODELS[id];if(M.interp||OWN[id])return M.eq;
+ const M=MODELS[id];if(M.interp)return M.eq;
+ if(OWN[id]){if(tr==='none')return M.eq;const L=tr==='ln'?'ln':'log₁₀';return {exp:`${L}(y) = a + b·x`,pow:`${L}(y) = a + b·${L}(x)`,arr:`${L}(y) = a + b/x`}[id];}
  if(id==='ant')return `${tr==='ln'?'ln':'log₁₀'}(y) = A − B/(C + x)`;
  return M.eq.replace(/^y =/,TR[tr].lab+' =');
 }
 // Adatta il modello; restituisce {f, coef:[[nome,valore]], err} oppure {err}.
 function fit(id,xs,ys,tr='none'){
+ // Modelli già logaritmici: stessa curva, coefficienti espressi nella forma logaritmica scelta.
+ if(tr!=='none'&&OWN[id]){const r=fit(id,xs,ys,'none');if(r.err)return r;const a=r.coef[0][1],b=r.coef[1][1],lg=tr==='ln'?Math.log:Math.log10,k=tr==='ln'?1:1/Math.LN10;
+  return {...r,coef:[['a',lg(a)],['b',id==='pow'?b:b*k]],tr};}
  if(tr!=='none'&&!OWN[id]&&id!=='ant'){
   if(!ys.every(v=>v>0))return {err:'Per adattare il logaritmo di y servono y > 0.'};
   const T=TR[tr],r=fit(id,xs,ys.map(T.g),'none');if(r.err)return r;

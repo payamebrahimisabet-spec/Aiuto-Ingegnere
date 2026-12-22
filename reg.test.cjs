@@ -18,4 +18,6 @@ assert.ok(R.fit('pow',[0,1],[1,2]).err);assert.ok(R.fit('p3',[1,2,3],[1,2,3]).er
 // Adattamento sul logaritmo di y: ln(y) = ln 3 + 0,4·x; con log₁₀ i coefficienti si dividono per ln 10.
 const ye=xs.map(x=>3*Math.exp(.4*x));r=R.fit('lin',xs,ye,'ln');near(r.coef[1][1],.4,1e-12);near(R.fit('lin',xs,ye,'log10').coef[1][1],.4/Math.LN10,1e-12);near(r.stats.r2,1,1e-12);
 assert.equal(R.form('p2','ln'),'ln(y) = a + b·x + c·x²');near(R.fit('ant',T,P,'ln').coef[0][1],8.07131*Math.LN10,1e-6);
+// Esponenziale in forma logaritmica: ln(y) = ln a + b·x; log₁₀(y) = log₁₀ a + (b/ln 10)·x.
+r=R.fit('exp',xs,ye,'log10');near(r.coef[0][1],Math.log10(3),1e-12);near(r.coef[1][1],.4/Math.LN10,1e-12);assert.equal(R.form('pow','ln'),'ln(y) = a + b·ln(x)');
 console.log('Test regressione superati.');
