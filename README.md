@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v1.0.2
+# Aiuto Ingegnere v1.0.3
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -144,5 +144,5 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 
 ### Altre sezioni della v1.0
 - **3.2 / 4.2 Calcolo PQ / TQ** (acqua e ammoniaca): stato bifasico da pressione o temperatura e duty (frazione di vapore).
-- **3.3 Miscela** (corrente 1 vapore, corrente 2 acqua liquida): stato della miscela di due correnti o portata d'acqua per una temperatura finale (desurriscaldatore).
+- **3.3 Miscela** (corrente 1 vapore, corrente 2 acqua liquida; unità di temperatura °C/°F/K e di portata kg/h, kg/s, t/h, lb/h): stato della miscela di due correnti o portata d'acqua per una temperatura finale (desurriscaldatore).
 - **6.4 Acqua nel gas naturale:** contenuto d'acqua ⇄ punto di rugiada (Bukacek), con confronto con la specifica di rete (−5 °C a 70 barg).
