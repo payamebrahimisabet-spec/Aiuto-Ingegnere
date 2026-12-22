@@ -9,13 +9,14 @@ function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)re
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
 function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(([v,t])=>`<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`).join('');
-const ids=Object.keys(R.MODELS);
+// Le interpolazioni (lineare a tratti, spline) non sono proposte: per interpolare c'è la 5.6.
+const ids=Object.keys(R.MODELS).filter(k=>!R.MODELS[k].interp);
 $('s-reg').innerHTML=`<section class="panel"><h2>Regressione e curve</h2><form autocomplete="off">
 <p class="muted">Inserisci i punti (anche incollando due colonne da Excel), scegli il tipo di curva e leggi equazione, coefficienti e qualità dell’adattamento.</p>
 <div class="mix-top"><label>Nome di x <input id="rg-xn" value="${esc(mem.xn??'x')}" autocapitalize="off"></label><label>Nome di y <input id="rg-yn" value="${esc(mem.yn??'y')}" autocapitalize="off"></label></div>
 <div class="table-scroll"><table class="mix reg"><thead><tr><th scope="col">#</th><th scope="col" id="rg-hx">x</th><th scope="col" id="rg-hy">y</th><th scope="col"></th></tr></thead><tbody id="rg-rows"></tbody></table></div>
 <div class="mix-actions"><button type="button" id="rg-add">+ Aggiungi riga</button><button type="button" id="rg-clear" class="ghost">Svuota</button></div>
-<div class="mix-top"><label>Tipo di curva<select id="rg-model">${options(ids.map(k=>[k,R.MODELS[k].name]),mem.model||'lin')}</select></label>
+<div class="mix-top"><label>Tipo di curva<select id="rg-model">${options(ids.map(k=>[k,R.MODELS[k].name]),ids.includes(mem.model)?mem.model:'lin')}</select></label>
 <label>Scala di y<select id="rg-tr">${options([['none','Lineare · y'],['log10','Logaritmica · log₁₀(y)'],['ln','Logaritmica · ln(y)']],mem.tr||'none')}</select></label></div>
 <div class="reg-form"><span>Forma dell’equazione</span><b id="rg-form"></b><small id="rg-trnote"></small></div>
 <div id="rg-out" aria-live="polite"></div><div id="rg-cmp" aria-live="polite"></div>
