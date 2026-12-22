@@ -146,7 +146,7 @@ function saturation({T,p,x}){
  return {T,p,f,g,m};
 }
 const ui={
- pmax:T=>T>T25?50:100,low:'a 0 °C',chart:{Tmax:923.15,smax:10,labels:[['Bifasico',4.9,400],['Liquido',1.6,610],['Vapore',8.6,560]]},
+ near:(T,p)=>Math.abs(T-TC)<10&&Math.abs(p-PC)<3?2:Math.abs(T-TC)<20&&Math.abs(p-PC)<5?1:0,pmax:T=>T>T25?50:100,low:'a 0 °C',chart:{Tmax:923.15,smax:10,labels:[['Bifasico',4.9,400],['Liquido',1.6,610],['Vapore',8.6,560]]},
  notes(o,show){
   const w=[];
   if(Math.abs(o.T-TC)<10&&Math.abs(o.p-PC)<3)w.push('Sei a ridosso del punto critico: cp, cv, β e κT possono scostarsi di oltre il 10% dalla formulazione scientifica IAPWS-95 (fino al 50% proprio sul punto critico), il calore di evaporazione del 3–40%, la densità fino al 3%. Restano entro l’1% pressione di saturazione, h e s. Per questa zona scegli IAPWS-95 in alto.');

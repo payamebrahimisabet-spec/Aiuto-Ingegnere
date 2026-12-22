@@ -19,3 +19,4 @@ for(let T=195.49;T<405.555;T+=1.17){
 for(const T of [405.5,405.55,405.557,405.559,405.56])S.saturation({T});
 assert.throws(()=>S.single(190,1));assert.throws(()=>S.single(730,1));assert.throws(()=>S.single(300,101));
 console.log('Test ammoniaca superati.');
+{const N=require('./ammonia.js'),w=(T,p)=>(N.ui||{}).near?N.ui.near(T+273.15,p/10):null;if(N.ui){require('node:assert/strict').deepEqual([w(136,125),w(145,148),w(220,230),w(40,18)],[2,1,0,0]);}}

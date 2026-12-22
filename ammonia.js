@@ -119,11 +119,19 @@ function saturation({T,p,x}){
  m.rho=1/m.v;m.z=1000*p*m.v/(R*T);m.jt=g.h-f.h>1e-6?1000*T*(g.v-f.v)/(g.h-f.h):NaN;
  return {T,p,f,g,m};
 }
+// Vicinanza al punto critico: 2 = a ridosso, 1 = vicino, 0 = lontano. T in K, p in MPa.
+const near=(T,p)=>T>TC-8&&T<TC+8&&p>PC*.85&&p<PC*1.33?2:T>TC-18&&T<TC+28&&p>PC*.7&&p<PC*2?1:0;
+// Quanto cambia la densità con 1 °C in più o in meno: calcolato davvero, perché vicino al critico la pendenza locale inganna. Solo stati monofase.
+const perDegree=o=>{
+ if(o.x!==undefined)return '';
+ try{const d=Math.max(...[-1,1].map(k=>Math.abs(single(o.T+k,o.p).rho/o.rho-1)))*100;return ` Qui 1 °C di differenza cambia la densità fino a circa ${String(+d.toPrecision(2)).replace('.',',')}%.`;}catch{return '';}
+};
+const critical=(o,where)=>{const n=near(o.T,o.p);return n===2?`Sei a ridosso del punto critico (${where}): il risultato è solo indicativo.${perDegree(o)} Non usare cp, β, κT e λ per dimensionare; per il duty usa la differenza di entalpia.`:n===1?`Sei vicino al punto critico (${where}): controlla bene T e P.${perDegree(o)} cp, β, κT e λ hanno incertezza maggiore; per il duty usa la differenza di entalpia, non cp × ΔT.`:'';};
 const ui={
- pmax:()=>PMAX,low:'al punto triplo',chart:{Tmax:573.15,smax:9,labels:[['Bifasico',3.6,290],['Liquido',.9,400],['Vapore',8.3,310]]},
+ near,pmax:()=>PMAX,low:'al punto triplo',chart:{Tmax:573.15,smax:9,labels:[['Bifasico',3.6,290],['Liquido',.9,400],['Vapore',8.3,310]]},
  notes(o,show){
   const w=[];
-  if(Math.abs(o.T-TC)<4&&Math.abs(o.p-PC)<1)w.push('Sei vicino al punto critico: cp, β, κT e λ cambiano moltissimo e hanno incertezza maggiore.');
+  const c=critical(o,'132,4 °C, 113,6 bar');if(c)w.push(c);
   if(o.T<283.15&&o.rho>500&&(o.x===undefined||o.x===0))w.push('λ del liquido freddo è incerta: i dati sperimentali sono discordi. Il valore principale è la correlazione NIST 2018; sotto trovi quello di Tufeu (1984), più alto. Pr usa il valore NIST.');
   if(o.p>5&&o.T<TMIN+o.p/12)w.push(`A questa pressione l’ammoniaca potrebbe essere solida: la solidificazione è stimata intorno a ${show('T',TMIN+o.p/12,4)}. L’equazione descrive solo il fluido.`);
   if(o.T>680||o.p>80)w.push(`La conduttività è estrapolata: la correlazione è validata fino a ${show('T',680)} e ${show('p',80)}.`);

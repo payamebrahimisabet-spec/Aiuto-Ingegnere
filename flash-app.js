@@ -102,6 +102,7 @@ function runPQ(){
  const flows=m!=null&&x!=null?[['Portata di vapore',M(m*x),MN],['Portata di liquido',M(m*(1-x)),MN]]:[];
  out.innerHTML=`<div class="hv-cards">${pq?card('Temperatura d’uscita',T(s2.T),TN):card('Pressione d’uscita',fmt(s2.P*10,5),'bara')}${card('Frazione di vapore',x==null?'—':fix(x*100,2),x==null?'':'%',phase(s2))}</div>`
  +list([...flows,['Entalpia d’ingresso',fmt(s1.h,6),'kJ/kg'],['Entalpia d’uscita',fmt(h2,6),'kJ/kg'],['Salto di entalpia · Q/m',fmt(dh,5),'kJ/kg'],['Ingresso',`${T(s1.T)} ${TN}, ${fmt(s1.P*10,5)} bara`,''],['Uscita',`${T(s2.T)} ${TN}, ${fmt(s2.P*10,5)} bara`,''],...(two&&m!=null?[['Portata volumetrica del vapore',fmt(m*x*F.saturation({p:s2.P}).g.v,5),'m³/h']]:[])])
+ +(()=>{const w=[[s1,'ingresso'],[s2,'uscita']].map(([s,n])=>[F.ui.near?F.ui.near(s.T,s.P):0,n]).filter(z=>z[0]),c=Math.max(0,...w.map(z=>z[0]));return c?`<div class="alert"><strong>⚠ ${c===2?'A ridosso del':'Vicino al'} punto critico</strong> Condizione di ${w.map(z=>z[1]).join(' e ')}: T, P e densità sono molto sensibili ai dati inseriti.${F.model==='if97'?' Scegli IAPWS-95 in alto.':''}</div>`:'';})()
  +(s2.multi?'<p class="muted"><b>Attenzione:</b> a questa temperatura la stessa entalpia si ha anche a una pressione più alta; qui vedi la soluzione a pressione più bassa.</p>':'')+'<p class="muted">Bilancio di energia: h₂ = h₁ + Q/m; stato d’uscita a '+(pq?'pressione':'temperatura')+' e entalpia note, con le stesse equazioni di stato di questo modulo.</p>';
 }
 

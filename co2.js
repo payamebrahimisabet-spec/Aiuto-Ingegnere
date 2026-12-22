@@ -134,11 +134,19 @@ function saturation({T,p,x}){
  m.rho=1/m.v;m.z=1000*p*m.v/(R*T);m.jt=g.h-f.h>1e-6?1000*T*(g.v-f.v)/(g.h-f.h):NaN;
  return {T,p,f,g,m};
 }
+// Vicinanza al punto critico: 2 = a ridosso, 1 = vicino, 0 = lontano. T in K, p in MPa.
+const near=(T,p)=>T>TC-7&&T<TC+9&&p>PC*.85&&p<PC*1.36?2:T>TC-14&&T<TC+24&&p>PC*.7&&p<PC*2?1:0;
+// Quanto cambia la densità con 1 °C in più o in meno: calcolato davvero, perché vicino al critico la pendenza locale inganna. Solo stati monofase.
+const perDegree=o=>{
+ if(o.x!==undefined)return '';
+ try{const d=Math.max(...[-1,1].map(k=>Math.abs(single(o.T+k,o.p).rho/o.rho-1)))*100;return ` Qui 1 °C di differenza cambia la densità fino a circa ${String(+d.toPrecision(2)).replace('.',',')}%.`;}catch{return '';}
+};
+const critical=(o,where)=>{const n=near(o.T,o.p);return n===2?`Sei a ridosso del punto critico (${where}): il risultato è solo indicativo.${perDegree(o)} Non usare cp, β, κT e λ per dimensionare; per il duty usa la differenza di entalpia.`:n===1?`Sei vicino al punto critico (${where}): controlla bene T e P.${perDegree(o)} cp, β, κT e λ hanno incertezza maggiore; per il duty usa la differenza di entalpia, non cp × ΔT.`:'';};
 const ui={
- pmax:()=>PMAX,low:'al punto triplo (−56,6 °C, 5,18 bar)',chart:{Tmax:473.15,smax:2.6,labels:[['Bifasico',1.4,240],['Liquido',.5,300],['Vapore',2.2,420]]},
+ near,pmax:()=>PMAX,low:'al punto triplo (−56,6 °C, 5,18 bar)',chart:{Tmax:473.15,smax:2.6,labels:[['Bifasico',1.4,240],['Liquido',.5,300],['Vapore',2.2,420]]},
  notes(o,show){
   const w=[];
-  if(Math.abs(o.T-TC)<4&&Math.abs(o.p-PC)<1)w.push('Sei vicino al punto critico (31,0 °C, 73,8 bar): cp, β, κT e λ cambiano moltissimo e hanno incertezza maggiore.');
+  const c=critical(o,'31,0 °C, 73,8 bar');if(c)w.push(c);
   if(o.T>TC&&o.p>PC)w.push('CO₂ supercritica: non c’è distinzione tra liquido e vapore.');
   if(o.p>200)w.push(`La conduttività è estrapolata: la correlazione è validata fino a ${show('p',200)}.`);
   if(o.T<TMIN+15&&o.p>3)w.push(`Vicino alla linea di fusione: a questa temperatura la CO₂ solidifica sopra ${show('p',pmelt(o.T),4)}.`);
