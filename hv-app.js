@@ -9,7 +9,7 @@ function fmt(n,d=5){
  if(a<1e-4||a>=1e9){const [m,e]=n.toExponential(d-1).split('e');return `${String(Number(m)).replace('.',',')}·10${[...String(Number(e))].map(c=>SUP[c]).join('')}`;}
  return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');
 }
-function parse(t){let s=t.trim().replace(/\s/g,'').replace('%','');if(/^\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
+function parse(t){let s=t.trim().replace(/\s/g,'').replace('%','');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===s?' selected':''}>${esc(t)}</option>`;}).join('');
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-mem>${options(l,l.some(o=>(Array.isArray(o)?o[0]:o)===mem[id])?mem[id]:def)}</select></label>`;
 const pretty=f=>f.replace(/\d+/g,m=>[...m].map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join(''));

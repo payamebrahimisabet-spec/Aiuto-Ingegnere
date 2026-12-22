@@ -149,5 +149,5 @@ const ui={
  }
 };
 const api={ui,R,TC,PC,TMIN,TMAX,T25,PMIN,psat,tsat,single,saturation,valid,region1,region2,region3,region5,viscosity,conductivity,tension,dielectric};
-if(node)module.exports=api;else root.aiutoFluid=api;
+if(node)module.exports=api;else{root.aiutoFluid=api;(root.aiutoFluids??={}).h2o=api;}
 })(globalThis);

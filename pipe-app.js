@@ -6,7 +6,7 @@ let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
+function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;}).join('');
 const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id]))?mem[id]:def;
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-mem>${options(l,pick(id,l,def))}</select></label>`;
@@ -126,7 +126,7 @@ function chart(g,T,Pb){
 }
 
 /* 8.3 Spessore minimo, ASME B31.3 */
-const EOPT=[['1','1,00 · senza saldatura, EFW con RT 100%'],['0.95','0,95 · EFW doppia saldatura, RT a campione'],['0.9','0,90 · EFW con RT a campione'],['0.85','0,85 · ERW'],['0.8','0,80 · EFW senza RT'],['0.6','0,60 · saldatura di testa in forno (A53 F)']];
+const EOPT=[['1','1,00 · senza saldatura, EFW con RT 100%'],['0.95','0,95 · API 5L SAW (arco sommerso)'],['0.9','0,90 · EFW con RT a campione'],['0.85','0,85 · ERW, oppure EFW a doppia saldatura senza RT'],['0.8','0,80 · EFW a saldatura singola senza RT'],['0.6','0,60 · saldatura di testa in forno (A53 F)']];
 $('s-spess').innerHTML=`<section class="panel"><h2>Spessore minimo · ASME B31.3</h2><form autocomplete="off"><div class="mix-top">
 <label id="b-nps-box">Diametro nominale<select id="b-nps" data-mem>${options(P.PIPES.map(r=>[r[0],`${npsName(r[0])} · DN ${r[1]} · DE ${fix(r[2],1)} mm`]),pick('b-nps',P.PIPES.map(r=>r[0]),2))}</select></label>
 ${select('b-mat','Materiale',[...Object.entries(P.STRESS).map(([k,m])=>[k,m.name]),['man','Altro: inserisco S']],'a106')}
@@ -153,6 +153,8 @@ function runSpess(){
  const notes=[];if(t>=D/6)notes.push('t ≥ D/6: la formula semplice non basta, la B31.3 chiede una verifica speciale (304.1.2 b).');
  if(T>510)notes.push('Sopra 510 °C il fattore W può essere minore di 1 per i tubi saldati (tabella 302.3.5): qui W = 1.');
  if(mat==='a106'&&T>427)notes.push('Acciaio al carbonio sopra 427 °C: rischio di grafitizzazione nell’uso prolungato.');
+ if(Pm/(S*E)>.385)notes.push('P/(S·E) > 0,385: la B31.3 chiede una verifica speciale.');
+ if(mat==='a106'&&T<-29)notes.unshift('<b>⚠ Sotto −29 °C questi acciai non sono ammessi senza prove di resilienza.</b> Serve per esempio A333 Gr. 6, fino a −45 °C.');
  if((mat==='s31803'||mat==='s32750')&&T>315)notes.push('Duplex: non oltre 315 °C.');
  out.innerHTML=`<div class="spec-verdict ${ok?'good':'bad'}"><b>${ok?`✓ Schedule minimo: ${esc(ok[0])}`:'✗ Nessuno schedule basta'}</b>${ok?` · ${fix(ok[1],2)} mm per ${npsName(r[0])}.`:` per ${npsName(r[0])}.`}</div>`
  +`<div class="hv-cards">${card('Spessore di pressione · t',fix(t,2),'mm')}${card('Spessore nominale minimo',fix(tn,2),'mm',`t + c${tol?' e tolleranza':''}`)}</div>`

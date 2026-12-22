@@ -27,6 +27,7 @@ function show(n,mode=st.format,d=st.digits){
 // Accetta 1234,5 · 1234.5 · 1.234,5 · 1,2e3
 function parse(t){
  let s=t.trim().replace('−','-').replace(/\s/g,'');
+ if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;
  if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s)||/^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,'');
  s=s.replace(',','.');
  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;

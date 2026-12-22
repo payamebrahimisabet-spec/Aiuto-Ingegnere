@@ -7,7 +7,7 @@ let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
-function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
+function parse(t){let s=t.trim().replace('−','-').replace(/\s/g,'');if(/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))return NaN;if(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s.replace(/\./g,'');s=s.replace(',','.');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;}
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;}).join('');
 const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id]))?mem[id]:def;
 const select=(id,label,l,def)=>`<label id="${id}-box">${label}<select id="${id}" data-fm>${options(l,pick(id,l,def))}</select></label>`;
@@ -29,22 +29,32 @@ const TU={'°C':[t=>t,t=>t],'°F':[t=>(t-32)/1.8,t=>t*1.8+32],'K':[t=>t-273.15,t
 const MU={'kg/h':1,'kg/s':3600,'t/h':1000,'lb/h':0.45359237};
 const QU={kW:1,MW:1000,W:.001,'kcal/h':4.1868/3600,'Mcal/h':4186.8/3600,'Btu/h':1.05505585/3600};
 const TH=WATER?1073.15:F.TMAX;
+// La CO₂ è solida oltre la linea di fusione: i limiti della ricerca restano nel fluido.
+function tLow(P){let a=F.TMIN+.01;if(!F.pmelt||P<=F.pmelt(a))return a;let b=F.TMAX;for(let i=0;i<80;i++){const m=(a+b)/2;if(F.pmelt(m)<P)a=m;else b=m;}return b;}
+const pHigh=T=>F.pmelt?Math.min(F.ui.pmax(T),F.pmelt(T)):F.ui.pmax(T);
 // Stato a P e h: bifasico se hf ≤ h ≤ hg, altrimenti monofase trovato per bisezione sulla temperatura.
 function statePH(P,h){
  if(P<PCm&&P>PMIN){const s=F.saturation({p:P});if(h>=s.f.h-1e-9&&h<=s.g.h+1e-9)return {T:s.T,P,x:Math.min(1,Math.max(0,(h-s.f.h)/(s.g.h-s.f.h))),h};}
- let a=F.TMIN+0.01,b=TH;if(F.single(a,P).h>h)return {err:FL==='co2'&&P<=PMIN?'Sotto 5,18 bar la CO₂ liquida non esiste: con questa entalpia si forma neve carbonica (CO₂ solida) e gas, fuori dal campo di questo calcolo.':'Entalpia troppo bassa: il fluido si solidificherebbe.'};if(F.single(b,P).h<h)return {err:`Entalpia troppo alta: oltre ${fix(TH-273.15,0)} °C.`};
+ let a=tLow(P),b=TH;if(F.single(a,P).h>h)return {err:FL==='co2'&&P<=PMIN?'Sotto 5,18 bar la CO₂ liquida non esiste: con questa entalpia si forma neve carbonica (CO₂ solida) e gas, fuori dal campo di questo calcolo.':'Entalpia troppo bassa: il fluido si solidificherebbe.'};if(F.single(b,P).h<h)return {err:`Entalpia troppo alta: oltre ${fix(TH-273.15,0)} °C.`};
  for(let i=0;i<90;i++){const m=(a+b)/2;if(F.single(m,P).h>h)b=m;else a=m;}
  const T=(a+b)/2;return {T,P,x:P<=PMIN?1:P<PCm?(T>F.tsat(P)?1:0):null,h};
 }
-// Stato a T e h: pressione di saturazione se bifasico, altrimenti bisezione sulla pressione.
+// Stato a T e h: pressione di saturazione se bifasico, altrimenti ricerca sulla pressione.
+// A T costante h non è monotona con P: si parte dalle pressioni basse e si prende la prima soluzione; multi segnala se ce n'è un'altra.
 function stateTH(T,h){
- const pmax=F.ui.pmax(T),pmin=Math.max(F.PMIN||1e-4,1e-4);
+ const pmax=pHigh(T),pmin=1e-4;
  if(T<F.TC){const s=F.saturation({T});if(h>=s.f.h-1e-9&&h<=s.g.h+1e-9)return {T,P:s.p,x:Math.min(1,Math.max(0,(h-s.f.h)/(s.g.h-s.f.h))),h};
-  if(h>s.g.h){const lo=pmin,hi=s.p*(1-1e-7),hl=F.single(T,lo,'vapor').h;if(h>hl)return {err:'Con questo duty a questa temperatura servirebbe una pressione quasi nulla: alza la temperatura di uscita.'};return bis(T,h,lo,hi,'vapor',1);}
-  const lo=s.p*(1+1e-7),hi=pmax,a=F.single(T,lo,'liquid').h,b=F.single(T,hi,'liquid').h;if((h-a)*(h-b)>0)return {err:'Liquido sottoraffreddato: l’entalpia cambia troppo poco con la pressione, non c’è una pressione che dia questo stato.'};return bis(T,h,lo,hi,'liquid',0);}
- const a=F.single(T,pmin).h,b=F.single(T,pmax).h;if((h-a)*(h-b)>0)return {err:'Nessuna pressione nel campo dell’equazione dà questo stato.'};return bis(T,h,pmin,pmax,undefined,null);
+  if(h>s.g.h)return scan(T,h,pmin,s.p*(1-1e-7),1)||{err:'Con questo duty a questa temperatura servirebbe una pressione quasi nulla: alza la temperatura di uscita.'};
+  return scan(T,h,s.p*(1+1e-7),pmax,0)||{err:'Liquido sottoraffreddato: l’entalpia cambia troppo poco con la pressione, non c’è una pressione che dia questo stato.'};}
+ return scan(T,h,pmin,pmax,null)||{err:'Nessuna pressione nel campo dell’equazione dà questo stato.'};
 }
-function bis(T,h,lo,hi,side,x){const f=p=>F.single(T,p,side).h-h,flo=f(lo);for(let i=0;i<90;i++){const m=Math.sqrt(lo*hi);if((f(m)>0)===(flo>0))lo=m;else hi=m;}return {T,P:Math.sqrt(lo*hi),x,h};}
+function scan(T,h,lo,hi,x){
+ const f=p=>F.single(T,p).h-h,N=160,at=i=>i===N?hi:lo*(hi/lo)**(i/N);let a=lo,fa=f(lo),P=null,multi=false;
+ for(let i=1;i<=N;i++){const b=at(i),fb=f(b);
+  if(fa===0||fa*fb<0){if(P!==null){multi=true;break;}let l=a,r=b;for(let k=0;k<70;k++){const m=(l+r)/2;if((f(m)>0)===(fa>0))l=m;else r=m;}P=(l+r)/2;}
+  a=b;fa=fb;}
+ return P===null?null:{T,P,x:x===null&&P<PCm?1:x,h,multi};
+}
 
 /* Calcolo PQ / TQ: condizione d'ingresso, duty termico, condizione d'uscita */
 const tag=k=>`<span class="unit-tag" data-k="${k}"></span>`;
@@ -92,7 +102,7 @@ function runPQ(){
  const flows=m!=null&&x!=null?[['Portata di vapore',M(m*x),MN],['Portata di liquido',M(m*(1-x)),MN]]:[];
  out.innerHTML=`<div class="hv-cards">${pq?card('Temperatura d’uscita',T(s2.T),TN):card('Pressione d’uscita',fmt(s2.P*10,5),'bara')}${card('Frazione di vapore',x==null?'—':fix(x*100,2),x==null?'':'%',phase(s2))}</div>`
  +list([...flows,['Entalpia d’ingresso',fmt(s1.h,6),'kJ/kg'],['Entalpia d’uscita',fmt(h2,6),'kJ/kg'],['Salto di entalpia · Q/m',fmt(dh,5),'kJ/kg'],['Ingresso',`${T(s1.T)} ${TN}, ${fmt(s1.P*10,5)} bara`,''],['Uscita',`${T(s2.T)} ${TN}, ${fmt(s2.P*10,5)} bara`,''],...(two&&m!=null?[['Portata volumetrica del vapore',fmt(m*x*F.saturation({p:s2.P}).g.v,5),'m³/h']]:[])])
- +'<p class="muted">Bilancio di energia: h₂ = h₁ + Q/m; stato d’uscita a '+(pq?'pressione':'temperatura')+' e entalpia note, con le stesse equazioni di stato di questo modulo.</p>';
+ +(s2.multi?'<p class="muted"><b>Attenzione:</b> a questa temperatura la stessa entalpia si ha anche a una pressione più alta; qui vedi la soluzione a pressione più bassa.</p>':'')+'<p class="muted">Bilancio di energia: h₂ = h₁ + Q/m; stato d’uscita a '+(pq?'pressione':'temperatura')+' e entalpia note, con le stesse equazioni di stato di questo modulo.</p>';
 }
 
 if(WATER){

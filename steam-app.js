@@ -108,6 +108,7 @@ function write(k){
  s.text=el.value;s.system=unitKey();
 }
 function parse(k,text){
+ if(/^[+\-−]?[1-9]\d{0,2}\.\d{3}$/.test(text.trim()))return undefined; // 1.500: 1500 o 1,5?
  const s=text.trim().replace('−','-').replace(',','.');
  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return undefined;
  return k==='x'?Number(s):U()[k][2](Number(s));

@@ -127,5 +127,5 @@ const ui={
  }
 };
 const api={R,TC,PC,RHOC,TMIN,TMAX,PMAX,PMIN,psat,tsat,single,saturation,valid,state,viscosity,conductivity,tension,dielectric,ui};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.aiutoFluid=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.aiutoFluid=api;(root.aiutoFluids??={}).nh3=api;}
 })(globalThis);

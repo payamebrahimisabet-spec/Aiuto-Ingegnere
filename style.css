@@ -101,3 +101,5 @@ table.mix.reg th.num{width:2.2rem;text-align:center;color:var(--muted)}
 .hv-cards.reg-coef{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.hv-cards.reg-coef .big{white-space:normal}.hv-cards.reg-coef .big strong{font-size:1.15rem;overflow-wrap:anywhere}
 .brand img{border-radius:10px;object-fit:cover}
 .brand img{width:40px;height:40px;border-radius:9px}
+.num-guard{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;background:#8a1c12;color:#fff;padding:12px 14px;border-radius:12px;font-weight:650;text-align:center}.num-guard[hidden]{display:none}
+.hv-cards .big{white-space:normal;overflow-wrap:anywhere}

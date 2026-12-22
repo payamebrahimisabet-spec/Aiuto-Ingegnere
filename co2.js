@@ -144,5 +144,5 @@ const ui={
  }
 };
 const api={R,M,TC,PC,RHOC,TMIN,TMAX,PMAX,PMIN,PT,psat,tsat,pmelt,psub,solid,single,saturation,valid,state,viscosity,conductivity,tension,dielectric,ui};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.aiutoFluid=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.aiutoFluid=api;(root.aiutoFluids??={}).co2=api;}
 })(globalThis);
