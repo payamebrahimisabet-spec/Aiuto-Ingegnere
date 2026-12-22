@@ -8,4 +8,8 @@ s=A.state(101.325,-10,'rh',60);near(s.W*1000,.9627,0.002);near(s.td,-15.631,0.02
 // Coerenza tra gli ingressi.
 const b=A.state(101.325,30,'rh',40);for(const [k,v] of [['tw',b.tw],['td',b.td],['W',b.W],['h',b.h]]){const c=A.state(101.325,30,k,v);near(c.rh,40,1e-4);}
 assert.equal(A.state(101.325,20,'W',.02).err,'sat');near(A.altitude(1000),89.875,0.01);
+// Aria molto umida e calda: il bulbo umido soddisfa la sua equazione e sta tra rugiada e ebollizione (prima usciva uguale al bulbo secco).
+for(const [p,t,rh] of [[101.325,120,50],[101.325,150,20],[101.325,130,20],[60,90,80],[300,150,50]]){const q=A.state(p,t,'rh',rh);assert.ok(q.tw<t-1&&q.tw>=q.td-0.1,`tw ${q.tw}`);near(A.Wwb(t,q.tw,p)/q.W,1,1e-4);}
+// Umidità relativa con rugiada oltre 100 °C: rapporto tra le tensioni di vapore.
+near(A.relHum(130,110),53.05,0.05);near(A.relHum(25,13.867,101.325),50,0.05);
 console.log('Test aria umida superati.');

@@ -15,6 +15,9 @@ function lsq(A,b){
  const c=new Array(m);for(let k=m-1;k>=0;k--){if(Math.abs(R[k][k])<1e-13*Math.abs(R[0][0]))return null;let t=y[k];for(let j=k+1;j<m;j++)t-=R[k][j]*c[j];c[k]=t/R[k][k];}
  return c.map((v,j)=>v/s[j]);
 }
+// Come lsq, ma con x troppo vicine tra loro interrompe il calcolo con un messaggio.
+const SINGULAR='I punti sono troppo vicini tra loro per questa curva: servono x più distanti.';
+const solve=(A,b)=>{const c=lsq(A,b);if(!c||!c.every(Number.isFinite))throw new RangeError(SINGULAR);return c;};
 const sum=a=>a.reduce((s,v)=>s+v,0);
 // Bontà dell'adattamento sui valori di y originali.
 function stats(xs,ys,f,p){
@@ -51,6 +54,24 @@ function form(id,tr='none'){
 }
 // Adatta il modello; restituisce {f, coef:[[nome,valore]], err} oppure {err}.
 function fit(id,xs,ys,tr='none'){
+ try{const r=fitRaw(id,xs,ys,tr);if(!r.err)r.id=id;return r;}catch(e){if(e instanceof RangeError)return {err:e.message};throw e;}
+}
+// Curva calcolata da coefficienti dati, per esempio arrotondati.
+function evalCoef(id,c,tr='none'){
+ const T=TR[tr];
+ if(id==='ant'){const EX=tr==='ln'?Math.exp:v=>10**v;return x=>EX(c[0]-c[1]/(c[2]+x));}
+ if(OWN[id]){const [a,b]=c;if(tr==='none')return {exp:x=>a*Math.exp(b*x),pow:x=>a*x**b,arr:x=>a*Math.exp(b/x)}[id];return {exp:x=>T.inv(a+b*x),pow:x=>T.inv(a+b*T.g(x)),arr:x=>T.inv(a+b/x)}[id];}
+ const g=id==='log'?x=>c[0]+c[1]*Math.log(x):id==='inv'?x=>c[0]+c[1]/x:x=>c.reduceRight((s,v)=>s*x+v,0);
+ return x=>T.inv(g(x));
+}
+// Cifre da mostrare (almeno 6) perché l'equazione ricopiata a mano riproduca la curva entro lo 0,01%.
+function digits(r,xs){
+ if(!r.coef?.length)return 6;
+ const s=[...xs].sort((a,b)=>a-b),X=s.flatMap((x,i)=>i?[(x+s[i-1])/2,x]:[x]),Y=X.map(r.f),span=Math.max(...Y)-Math.min(...Y);
+ for(let d=6;d<15;d++){const g=evalCoef(r.id,r.coef.map(c=>+c[1].toPrecision(d)),r.tr);if(X.every((x,i)=>Math.abs(g(x)-Y[i])<=Math.max(1e-4*Math.abs(Y[i]),1e-6*span)))return d;}
+ return 15;
+}
+function fitRaw(id,xs,ys,tr='none'){
  // Modelli già logaritmici: stessa curva, coefficienti espressi nella forma logaritmica scelta.
  if(tr!=='none'&&OWN[id]){const r=fit(id,xs,ys,'none');if(r.err)return r;const a=r.coef[0][1],b=r.coef[1][1],lg=tr==='ln'?Math.log:Math.log10,k=tr==='ln'?1:1/Math.LN10;
   return {...r,coef:[['a',lg(a)],['b',id==='pow'?b:b*k]],tr};}
@@ -65,11 +86,11 @@ function fit(id,xs,ys,tr='none'){
  const pos=a=>a.every(v=>v>0);
  let f,coef;
  if(id==='lin'||M.deg){const d=M.deg||1,c=lsq(xs.map(x=>Array.from({length:d+1},(_,j)=>x**j)),ys);if(!c)return {err:'Sistema mal condizionato: prova un grado più basso.'};f=x=>c.reduce((s,v,j)=>s+v*x**j,0);coef=c.map((v,j)=>[L[j],v]);}
- else if(id==='exp'){if(!pos(ys))return {err:'Serve y > 0.'};const c=lsq(xs.map(x=>[1,x]),ys.map(Math.log));f=x=>Math.exp(c[0])*Math.exp(c[1]*x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
- else if(id==='pow'){if(!pos(ys)||!pos(xs))return {err:'Servono x > 0 e y > 0.'};const c=lsq(xs.map(x=>[1,Math.log(x)]),ys.map(Math.log));f=x=>Math.exp(c[0])*x**c[1];coef=[['a',Math.exp(c[0])],['b',c[1]]];}
- else if(id==='log'){if(!pos(xs))return {err:'Serve x > 0.'};const c=lsq(xs.map(x=>[1,Math.log(x)]),ys);f=x=>c[0]+c[1]*Math.log(x);coef=[['a',c[0]],['b',c[1]]];}
- else if(id==='inv'){if(xs.some(x=>x===0))return {err:'Serve x ≠ 0.'};const c=lsq(xs.map(x=>[1,1/x]),ys);f=x=>c[0]+c[1]/x;coef=[['a',c[0]],['b',c[1]]];}
- else if(id==='arr'){if(!pos(ys)||xs.some(x=>x===0))return {err:'Servono y > 0 e x ≠ 0.'};const c=lsq(xs.map(x=>[1,1/x]),ys.map(Math.log));f=x=>Math.exp(c[0]+c[1]/x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
+ else if(id==='exp'){if(!pos(ys))return {err:'Serve y > 0.'};const c=solve(xs.map(x=>[1,x]),ys.map(Math.log));f=x=>Math.exp(c[0])*Math.exp(c[1]*x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
+ else if(id==='pow'){if(!pos(ys)||!pos(xs))return {err:'Servono x > 0 e y > 0.'};const c=solve(xs.map(x=>[1,Math.log(x)]),ys.map(Math.log));f=x=>Math.exp(c[0])*x**c[1];coef=[['a',Math.exp(c[0])],['b',c[1]]];}
+ else if(id==='log'){if(!pos(xs))return {err:'Serve x > 0.'};const c=solve(xs.map(x=>[1,Math.log(x)]),ys);f=x=>c[0]+c[1]*Math.log(x);coef=[['a',c[0]],['b',c[1]]];}
+ else if(id==='inv'){if(xs.some(x=>x===0))return {err:'Serve x ≠ 0.'};const c=solve(xs.map(x=>[1,1/x]),ys);f=x=>c[0]+c[1]/x;coef=[['a',c[0]],['b',c[1]]];}
+ else if(id==='arr'){if(!pos(ys)||xs.some(x=>x===0))return {err:'Servono y > 0 e x ≠ 0.'};const c=solve(xs.map(x=>[1,1/x]),ys.map(Math.log));f=x=>Math.exp(c[0]+c[1]/x);coef=[['a',Math.exp(c[0])],['b',c[1]]];}
  else if(id==='ant'){
   if(!pos(ys))return {err:'Serve y > 0.'};const LG=tr==='ln'?Math.log:Math.log10,EX=tr==='ln'?Math.exp:v=>10**v,ly=ys.map(LG),xmin=Math.min(...xs),xmax=Math.max(...xs);
   // Per C fissato il modello è lineare in A e B; C si cerca con la sezione aurea in un intervallo ampio.
@@ -97,12 +118,19 @@ function fit(id,xs,ys,tr='none'){
  const p=M.interp?0:coef.length-1;
  return {f,coef,stats:stats(xs,ys,f,p),model:M,tr:id==='ant'?tr:'none'};
 }
-// x per un y dato, per bisezione nell'intervallo [a, b] (prende la prima radice trovata).
-function solveX(f,y,a,b){
- const N=400;let pa=a,fa=f(a)-y;
- for(let k=1;k<=N;k++){const x=a+(b-a)*k/N,fx=f(x)-y;if(Number.isFinite(fa)&&Number.isFinite(fx)&&(fa===0||fa*fx<=0)){let lo=pa,hi=x,flo=fa;for(let i=0;i<80;i++){const m=(lo+hi)/2,fm=f(m)-y;if((fm>0)===(flo>0)){lo=m;flo=fm;}else hi=m;}return (lo+hi)/2;}pa=x;fa=fx;}
- return null;
+// Tutte le x che danno y nell'intervallo (curve non monotone).
+function solveAll(f,y,a,b){
+ const N=400,out=[];
+ for(let k=0;k<N;k++){const x=solveIn(f,y,a+(b-a)*k/N,a+(b-a)*(k+1)/N);if(x!==null&&!out.some(v=>Math.abs(v-x)<1e-9*Math.max(Math.abs(b-a),Math.abs(x))))out.push(x);}
+ return out;
 }
-const api={TR,OWN,form,MODELS,lsq,fit,solveX,stats};
+function solveIn(f,y,a,b){
+ let lo=a,hi=b,fa=f(a)-y;const fb=f(b)-y;if(!Number.isFinite(fa)||!Number.isFinite(fb)||fa*fb>0)return null;if(fa===0)return a;if(fb===0)return b;
+ for(let i=0;i<80;i++){const m=(lo+hi)/2,fm=f(m)-y;if((fm>0)===(fa>0)){lo=m;fa=fm;}else hi=m;}
+ // Un cambio di segno su un asintoto non è una soluzione.
+ const x=(lo+hi)/2,e=Math.abs(f(x)-y);return e<=Math.max(Math.abs(f(a)-y),Math.abs(fb))?x:null;
+}
+const solveX=(f,y,a,b)=>solveAll(f,y,a,b)[0]??null;
+const api={solveAll,evalCoef,digits,TR,OWN,form,MODELS,lsq,fit,solveX,stats};
 if(typeof module!=='undefined')module.exports=api;else window.aiutoReg=api;
 })();

@@ -47,7 +47,7 @@ function points(){
  return {pts,bad};
 }
 function nice(a,b,n=5){const s=(b-a)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p,t=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)t.push(Math.abs(v)<st*1e-9?0:v);return t;}
-let cur=null;
+let cur=null,nd=6; // nd: cifre dei coefficienti che bastano a ricopiare l'equazione
 function run(){
  const xn=$('rg-xn').value.trim()||'x',yn=$('rg-yn').value.trim()||'y';mem.xn=xn;mem.yn=yn;$('rg-hx').textContent=xn;$('rg-hy').textContent=yn;
  // Antoine è sempre logaritmica: niente scala lineare.
@@ -61,22 +61,23 @@ function run(){
  if(pts.length<2){out.innerHTML='<p class="muted">Inserisci almeno due punti.</p>';chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
  const r=R.fit(id,xs,ys,tr);
  if(r.err){out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(r.model?r.model.name:R.MODELS[id].name)}:</b> ${esc(r.err)}</div>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
- cur=r;const M=R.MODELS[id],s=r.stats;
+ cur=r;const M=R.MODELS[id],s=r.stats;nd=R.digits(r,xs);
  const eq=r.coef.length?(R.OWN[id]&&tr!=='none'?ownEq(id,r.coef,tr):equation(id,r.coef,id==='ant'?'none':tr)):M.eq;
- out.innerHTML=(r.coef.length?`<h3>Coefficienti calcolati</h3><div class="hv-cards reg-coef">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,7)}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
+ out.innerHTML=(r.coef.length?`<h3>Coefficienti calcolati</h3><div class="hv-cards reg-coef">${r.coef.map(([k,v])=>`<div class="state-card"><span>${k}</span><div class="big"><strong>${fmt(v,Math.max(7,nd))}</strong></div></div>`).join('')}</div><div class="reg-eq"><span>Equazione con i coefficienti</span><b>${eq}</b></div>`:'')
  +(M.interp?'<p class="muted">La curva passa esattamente per tutti i punti: è un’interpolazione, non una regressione.</p>':`<table class="units plain"><tbody><tr><th scope="row">R²</th><td>${fmt(s.r2,6)}</td></tr>${Number.isFinite(s.adj)?`<tr><th scope="row">R² corretto</th><td>${fmt(s.adj,6)}</td></tr>`:''}<tr><th scope="row">Scarto quadratico medio</th><td>${fmt(s.rmse,4)}</td></tr><tr><th scope="row">Scarto massimo</th><td>${fmt(s.maxe,4)}${s.maxr?` <small>(${fmt(s.maxr*100,3)}%)</small>`:''}</td></tr></tbody></table>`)
  +(['exp','pow','arr'].includes(id)?`<p class="muted">Adattata sui logaritmi di y (linearizzazione): pesa allo stesso modo gli errori relativi.${tr!=='none'?' È la stessa curva della scala lineare, scritta in forma logaritmica.':''}</p>`:id==='ant'?`<p class="muted">Adattata su ${tr==='ln'?'ln':'log₁₀'}(y): x nelle unità che hai inserito (per Antoine di solito °C), y nelle tue unità di pressione.</p>`:tr!=='none'&&!M.interp?'<p class="muted">R² e scarti sono calcolati sui valori di y, non sul logaritmo.</p>':'')
  +(M.deg&&pts.length<=M.deg+1?'<p class="muted">Con tanti coefficienti quanti punti la curva li attraversa tutti: R² = 1 non indica una buona previsione.</p>':'')
+ +(nd>7?`<p class="muted">Servono ${nd} cifre per coefficiente: con meno, l’equazione ricopiata si scosta di oltre lo 0,01% dalla curva. Usa “Copia coefficienti”.</p>`:'')
  +(r.coef.length?`<button type="button" class="ghost" id="rg-copy">Copia coefficienti</button>`:'');
  const cb=$('rg-copy');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.coef.map(([k,v])=>`${k}\t${plain(v)}`).join('\n'));cb.textContent='Copiati';}catch{cb.textContent='Non riuscito';}setTimeout(()=>cb.textContent='Copia coefficienti',1500);};
  chart(pts,r,xn,yn);cmp(xs,ys,id);pred();
 }
-function ownEq(id,c,tr){const L=tr==='ln'?'ln':'log₁₀',a=fmt(c[0][1],6),b=c[1][1],sb=`${b<0?' − ':' + '}${fmt(Math.abs(b),6)}`;return `${L}(y) = ${a}${sb}${id==='exp'?'·x':id==='pow'?`·${L}(x)`:'/x'}`;}
+function ownEq(id,c,tr){const L=tr==='ln'?'ln':'log₁₀',a=fmt(c[0][1],nd),b=c[1][1],sb=`${b<0?' − ':' + '}${fmt(Math.abs(b),nd)}`;return `${L}(y) = ${a}${sb}${id==='exp'?'·x':id==='pow'?`·${L}(x)`:'/x'}`;}
 function equation(id,c,tr='none'){
  const e=equation0(id,c);if(id==='ant')return $('rg-tr').value==='ln'?e.replace('log₁₀','ln'):e;return tr==='none'?e:e.replace(/^y =/,R.TR[tr].lab+' =');
 }
 function equation0(id,c){
- const v=k=>fmt(c.find(p=>p[0]===k)[1],6),sg=(k,t)=>{const x=c.find(p=>p[0]===k)[1];return `${x<0?' − ':' + '}${fmt(Math.abs(x),6)}${t}`;};
+ const v=k=>fmt(c.find(p=>p[0]===k)[1],nd),sg=(k,t)=>{const x=c.find(p=>p[0]===k)[1];return `${x<0?' − ':' + '}${fmt(Math.abs(x),nd)}${t}`;};
  if(id==='lin'||/^p\d$/.test(id))return 'y = '+v('a')+c.slice(1).map(([k],j)=>sg(k,j?`·x${'²³⁴⁵⁶'[j-1]}`:'·x')).join('');
  if(id==='exp')return `y = ${v('a')}·e^(${v('b')}·x)`;
  if(id==='pow')return `y = ${v('a')}·x^${v('b')}`;
@@ -101,7 +102,7 @@ function pred(){
  if(!cur){o.innerHTML='';return;}
  const {pts}=points(),xs=pts.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs),w=b-a,res=[];
  if(tx){const x=parse(tx);if(Number.isFinite(x)){const y=cur.f(x);res.push(`y(${fmt(x)}) = <b>${fmt(y,7)}</b>${x<a||x>b?' · fuori dai dati: estrapolazione':''}`);}}
- if(ty){const y=parse(ty);if(Number.isFinite(y)){const x=R.solveX(cur.f,y,a-0.2*w,b+0.2*w);res.push(x==null?`Nessuna x tra ${fmt(a-0.2*w)} e ${fmt(b+0.2*w)} dà y = ${fmt(y)}.`:`x per y = ${fmt(y)}: <b>${fmt(x,7)}</b>`);}}
+ if(ty){const y=parse(ty);if(Number.isFinite(y)){const all=R.solveAll(cur.f,y,a-0.2*w,b+0.2*w),out=x=>x<a||x>b?' · fuori dai dati: estrapolazione':'';res.push(!all.length?`Nessuna x tra ${fmt(a-0.2*w)} e ${fmt(b+0.2*w)} dà y = ${fmt(y)}.`:`x per y = ${fmt(y)}: ${all.slice(0,4).map(x=>`<b>${fmt(x,7)}</b>${out(x)}`).join('; ')}${all.length>1?'. La curva passa più volte per questo valore: scegli la soluzione con senso fisico.':''}`);}}
  o.innerHTML=res.map(r=>`<p>${r}</p>`).join('');
 }
 function chart(pts,r,xn,yn){

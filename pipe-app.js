@@ -167,7 +167,8 @@ function runSpess(){
  const Y=P.yCoef(kind,T),t=P.thickness(Pm,D,S,E,W,Y),tm=t+c,tn=tm/(1-tol);
  const sch=P.schedules(r[0]).filter(x=>kind!=='f'||!/S$/.test(x[0])),ok=sch.find(x=>x[1]*(1-tol)-c>=t-1e-9);
  const notes=[];if(t>=D/6)notes.push('t ≥ D/6: la formula semplice non basta, la B31.3 chiede una verifica speciale (304.1.2 b).');
- if(T>510)notes.push('Sopra 510 °C il fattore W può essere minore di 1 per i tubi saldati (tabella 302.3.5): qui W = 1.');
+ // Tabella 302.3.5: W = 1 per l'acciaio al carbonio; Cr-Mo sotto 1 già da 427 °C, austenitici saldati oltre 510 °C.
+ if(man&&T>=427||!man&&kind!=='f'&&T>510)notes.push(`Tubi saldati: qui W = 1, ma la tabella 302.3.5 dà valori minori ${man?'per i Cr-Mo da 427 °C e per gli inox austenitici oltre 510 °C':'oltre 510 °C'}. Per i tubi senza saldatura W = 1 è corretto.`);
  if(mat==='a106'&&T>427)notes.push('Acciaio al carbonio sopra 427 °C: rischio di grafitizzazione nell’uso prolungato.');
  if(Pm/(S*E)>.385)notes.push('P/(S·E) > 0,385: la B31.3 chiede una verifica speciale.');
  if(mat==='a106'&&T<-29)notes.unshift('<b>⚠ Sotto −29 °C questi acciai non sono ammessi senza prove di resilienza.</b> Serve per esempio A333 Gr. 6, fino a −45 °C.');

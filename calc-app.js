@@ -145,7 +145,7 @@ function runRe(){
  if(r.rel>.05)warn.push('ε/D supera 0,05: sei fuori dal campo del diagramma di Moody. Controlla diametro e scabrezza.');
  $('e-out').innerHTML=alert(warn)+`<div class="state-card regime-${r.regime}"><div class="big"><strong>Re = ${fmt(r.Re,5)}</strong></div><span><b>${REG[r.regime]}</b>${r.zone?`. ${ZONE[r.zone]}.`:r.regime==='laminar'?'. La scabrezza non conta: f = 64/Re.':'.'}</span></div>`
  +table([['Fattore di attrito f (Darcy)',fmt(r.f,5),''],['Fattore di attrito (Fanning = f/4)',fmt(r.f/4,5),''],['Velocità media',fmt(v,5),'m/s'],['Scabrezza relativa ε/D',fmt(r.rel,4),''],['Perdita di carico distribuita',known?fmt(r.gradient*100/1e5,5):'—','bar ogni 100 m'],['Perdita di carico in altezza',fmt(r.f*v*v/2/D/9.80665*100,5),'m di fluido ogni 100 m']])
- +'<p class="muted">Tubo circolare pieno. Solo perdite distribuite nel tratto rettilineo, senza curve, valvole o dislivelli.</p>';
+ +'<p class="muted">Tubo circolare pieno. Solo perdite distribuite nel tratto rettilineo, senza curve, valvole o dislivelli. Per gas e vapore la densità è considerata costante: il risultato vale se la perdita totale è sotto circa il 10% della pressione assoluta d’ingresso.</p>';
  moody(r);
 }
 const CURVES=[0,1e-5,1e-4,5e-4,2e-3,5e-3,.01,.02,.05];
@@ -225,12 +225,13 @@ function runMix(){
  let sum=rows.reduce((s,r)=>s+(open.includes(r)?0:r.x),0),rest=null;
  // Con le percentuali, un solo valore vuoto è il resto a 100.
  if(pct&&open.length===1&&rows.length>1&&sum>0&&sum<100&&!bad){rest=open.pop();rest.x=100-sum;sum=100;msg.push([`${esc(rest.name)}: quantità vuota, uso il resto a 100, cioè ${fmt(rest.x)}%.`]);}
- const ok=!bad&&!open.length&&rows.length&&sum>0;let cols=[],res=null,kg=null;
+ const ok=!bad&&!open.length&&rows.length&&sum>0;let cols=[],res=null,kg=null;$('x-tot').dataset.m='';
  // Prima dei risultati mostro già la colonna che verrà calcolata.
  const other=pct?(mol?'% massa':'% molare'):mol?'kg/h':'kmol/h';
  if(ok){
   res=K.composition(rows,mol?'mol':'mass');
   if(!pct)kg=mol?sum*res.M:sum;else if(tt&&!totBad)kg=$('x-tot-u').value==='kg/h'?tot:tot*res.M;
+  $('x-tot').dataset.m=res.M;
   const off=pct&&Math.abs(sum-100)>.005;if(off)msg.push([`La somma è ${fmt(sum)}%, non 100%: i risultati sono normalizzati a 100.`]);
   const P={'% molare':i=>res.mol[i]*100,'% massa':i=>res.mass[i]*100,'kmol/h':i=>kg/res.M*res.mol[i],'kg/h':i=>kg*res.mass[i]};
   const T={'% molare':100,'% massa':100,'kmol/h':kg/res.M,'kg/h':kg};

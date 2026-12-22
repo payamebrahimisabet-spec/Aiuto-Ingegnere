@@ -73,7 +73,14 @@ ${tfield('q-t2','Temperatura d’uscita')}
 ${field('q-q','Duty · Q',Object.keys(QU),'kW')}</div>
 <p class="muted">Duty positivo: calore fornito; negativo: calore tolto; zero: flash adiabatico (laminazione).</p>
 <div id="q-out" aria-live="polite"></div></form></section>`;
-function phase(s){if(s.x==null)return 'fluido supercritico';if(s.P<=PMIN)return s.x>=1?'gas':'liquido';if(s.x<=0)return 'liquido';if(s.x>=1)return 'vapore';return 'bifasico';}
+function phase(s){if(s.x==null)return s.T<F.TC?'liquido compresso':'fluido supercritico';if(s.P<=PMIN)return s.x>=1?'gas':'liquido';if(s.x<=0)return 'liquido';if(s.x>=1)return 'vapore';return 'bifasico';}
+// Fase di uno stato con T e P note: x = 0 liquido, 1 vapore, null oltre la pressione critica. gap: distanza dalla saturazione, K.
+function side(T,P){if(P>=PCm)return {x:null};if(P<=PMIN)return {x:1};const ts=F.tsat(P);return {x:T>ts?1:0,gap:T-ts,ts};}
+// T e P insieme non dicono la fase se si è quasi sulla saturazione: mezzo grado decide tutto il calore latente.
+function nearSat(list,T,TN,k){
+ const l=list.filter(([,s])=>s.gap!==undefined&&Math.abs(s.gap)<1);
+ return l.map(([n,s])=>{const q=F.saturation({p:s.P});return `<div class="alert alert-standard"><strong>⚠ Fase ${n} da confermare</strong> Sei a ${fix(Math.abs(s.gap)*k,2)} ${TN} dalla saturazione (${T(s.ts)} ${TN}): il calcolo la tratta come ${s.x?'vapore':'liquido'}. Se in realtà è ${s.x?'liquido':'vapore'}, l’entalpia cambia di ${fmt(q.g.h-q.f.h,4)} kJ/kg. In quel caso scegli ${s.x?'“Liquido saturo”':'“Vapore saturo”'}.</div>`;}).join('');
+}
 function runPQ(){
  const pq=$('q-mode').value==='pq',inp=$('q-in').value,sat=inp!=='tp',k=$('q-k').value,out=$('q-out'),TN=$('q-tu').value,tu=TU[TN];
  for(const el of document.querySelectorAll('#s-pq .unit-tag[data-k=T]'))el.textContent=TN;
@@ -92,8 +99,8 @@ function runPQ(){
  if(Q!==0&&m==null){out.innerHTML='<p class="muted">Con un duty diverso da zero serve la portata.</p>';return;}
  let s1;
  try{
-  if(inp==='tp'){const P=toMPa(p1,pu1),T=t1+273.15;s1={P,T,h:F.single(T,P).h};}
-  else{const s=k==='p'?F.saturation({p:toMPa(p1,pu1)}):F.saturation({T:t1+273.15});s1={P:s.p,T:s.T,h:inp==='sl'?s.f.h:s.g.h};}
+  if(inp==='tp'){const P=toMPa(p1,pu1),T=t1+273.15;s1={P,T,h:F.single(T,P).h,...side(T,P)};}
+  else{const s=k==='p'?F.saturation({p:toMPa(p1,pu1)}):F.saturation({T:t1+273.15});s1={P:s.p,T:s.T,h:inp==='sl'?s.f.h:s.g.h,x:inp==='sl'?0:1};}
  }catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
  const dh=Q===0?0:Q*3600/m,h2=s1.h+dh;
  let s2;try{s2=pq?statePH(toMPa(p2,pu2),h2):stateTH(t2+273.15,h2);}catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
@@ -101,7 +108,8 @@ function runPQ(){
  const M=v=>fmt(v/mu,5),MN=$('q-m-u').value,T=c=>fix(tu[1](c-273.15),2),x=s2.x,two=x!=null&&x>0&&x<1;
  const flows=m!=null&&x!=null?[['Portata di vapore',M(m*x),MN],['Portata di liquido',M(m*(1-x)),MN]]:[];
  out.innerHTML=`<div class="hv-cards">${pq?card('Temperatura d’uscita',T(s2.T),TN):card('Pressione d’uscita',fmt(s2.P*10,5),'bara')}${card('Frazione di vapore',x==null?'—':fix(x*100,2),x==null?'':'%',phase(s2))}</div>`
- +list([...flows,['Entalpia d’ingresso',fmt(s1.h,6),'kJ/kg'],['Entalpia d’uscita',fmt(h2,6),'kJ/kg'],['Salto di entalpia · Q/m',fmt(dh,5),'kJ/kg'],['Ingresso',`${T(s1.T)} ${TN}, ${fmt(s1.P*10,5)} bara`,''],['Uscita',`${T(s2.T)} ${TN}, ${fmt(s2.P*10,5)} bara`,''],...(two&&m!=null?[['Portata volumetrica del vapore',fmt(m*x*F.saturation({p:s2.P}).g.v,5),'m³/h']]:[])])
+ +list([...flows,['Entalpia d’ingresso',fmt(s1.h,6),'kJ/kg'],['Entalpia d’uscita',fmt(h2,6),'kJ/kg'],['Salto di entalpia · Q/m',fmt(dh,5),'kJ/kg'],['Ingresso',`${T(s1.T)} ${TN}, ${fmt(s1.P*10,5)} bara, ${phase(s1)}`,''],['Uscita',`${T(s2.T)} ${TN}, ${fmt(s2.P*10,5)} bara, ${phase(s2)}`,''],...(two&&m!=null?[['Portata volumetrica del vapore',fmt(m*x*F.saturation({p:s2.P}).g.v,5),'m³/h']]:[])])
+ +nearSat([['d’ingresso',s1]],c=>T(c),TN,tu[1](1)-tu[1](0))
  +(()=>{const w=[[s1,'ingresso'],[s2,'uscita']].map(([s,n])=>[F.ui.near?F.ui.near(s.T,s.P):0,n]).filter(z=>z[0]),c=Math.max(0,...w.map(z=>z[0]));return c?`<div class="alert"><strong>⚠ ${c===2?'A ridosso del':'Vicino al'} punto critico</strong> Condizione di ${w.map(z=>z[1]).join(' e ')}: T, P e densità sono molto sensibili ai dati inseriti.${F.model==='if97'?' Scegli IAPWS-95 in alto.':''}</div>`:'';})()
  +(s2.multi?'<p class="muted"><b>Attenzione:</b> a questa temperatura la stessa entalpia si ha anche a una pressione più alta; qui vedi la soluzione a pressione più bassa.</p>':'')+'<p class="muted">Bilancio di energia: h₂ = h₁ + Q/m; stato d’uscita a '+(pq?'pressione':'temperatura')+' e entalpia note, con le stesse equazioni di stato di questo modulo.</p>';
 }
@@ -121,9 +129,9 @@ function readStream(n){
  const P=toMPa(p,u);
  if(st==='sv')return {P,h:F.saturation({p:P}).g.h,T:F.tsat(P),d:'vapore saturo'};
  if(st==='sl')return {P,h:F.saturation({p:P}).f.h,T:F.tsat(P),d:'liquido saturo'};
- const o=F.single(t+273.15,P);return {P,h:o.h,T:t+273.15,d:t+273.15<F.tsat(Math.min(P,PCm*.999))?'liquido':'vapore'};
+ const o=F.single(t+273.15,P);const q=side(t+273.15,P);return {P,h:o.h,T:t+273.15,...q,d:phase({T:t+273.15,P,x:q.x})};
 }
-function finalState(P,h){const s=statePH(P,h);if(s.err)throw new Error(s.err);return {T:s.T,x:s.x!=null&&s.x>0&&s.x<1?s.x:null};}
+function finalState(P,h){const s=statePH(P,h);if(s.err)throw new Error(s.err);return {T:s.T,x:s.x!=null&&s.x>0&&s.x<1?s.x:null,d:phase(s)};}
 function runMix(){
  if(!WATER)return;
  const mode=$('mx-mode').value,out=$('mx-out');$('mx-t-box').hidden=mode!=='m2';$('m2-m-box').hidden=mode==='m2';
@@ -136,11 +144,12 @@ function runMix(){
  if([a,b,m1,m2,tf].some(x=>x==null)){out.innerHTML='<p class="muted">Inserisci i dati delle due correnti.</p>';return;}
  const P=pm!=null?toMPa(pm,um):Math.min(a.P,b.P);
  const warn=P>Math.min(a.P,b.P)+1e-9?'<p class="muted">La pressione della miscela supera quella di una corrente: in pratica non può entrare senza pompa o compressore.</p>':'';
+ const sat=nearSat([['della corrente 1',a],['della corrente 2',b]],c=>T(c-273.15),TN,tu[1](1)-tu[1](0));
  try{
   if(mode==='t'){
    const h=(m1*a.h+m2*b.h)/(m1+m2),s=finalState(P,h);
-   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',T(s.T-273.15),TN)}${card(s.x!=null?'Duty del vapore':'Stato',s.x!=null?fix(s.x*100,2):(s.T<(P<PCm?F.tsat(P):0)?'Liquido':'Vapore'),s.x!=null?'%':'')}</div>`
-   +list([['Portata totale',M(m1+m2),MN],['Entalpia della miscela',fmt(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${T(a.T-273.15)} ${TN}, ${fmt(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${T(b.T-273.15)} ${TN}, ${fmt(b.h,5)} kJ/kg`,'']])+warn
+   out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',T(s.T-273.15),TN)}${card(s.x!=null?'Duty del vapore':'Stato',s.x!=null?fix(s.x*100,2):s.d[0].toUpperCase()+s.d.slice(1),s.x!=null?'%':'')}</div>`
+   +list([['Portata totale',M(m1+m2),MN],['Entalpia della miscela',fmt(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${T(a.T-273.15)} ${TN}, ${fmt(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${T(b.T-273.15)} ${TN}, ${fmt(b.h,5)} kJ/kg`,'']])+warn+sat
    +'<p class="muted">Miscelazione adiabatica: h = (m₁·h₁ + m₂·h₂)/(m₁ + m₂), stato finale alla pressione della miscela.</p>';
   }else{
    const TK=tf+273.15;let hT;
@@ -149,7 +158,7 @@ function runMix(){
    const need=m1*(a.h-hT)/(hT-b.h);
    if(!(need>0)){out.innerHTML=`<div class="spec-verdict bad"><b>✗ Con queste correnti non si arriva a ${T(tf)} ${TN}:</b> la temperatura voluta deve stare tra quelle delle due correnti.</div>`+warn;return;}
    out.innerHTML=`<div class="hv-cards">${card('Portata della corrente 2',M(need),MN)}${card('Portata totale',M(m1+need),MN)}</div>`
-   +list([['Entalpia finale',fmt(hT,6),'kJ/kg'],['Rapporto m₂/m₁',fmt(need/m1,5),''],['Pressione della miscela',fmt(P*10,5),'bara']])+warn
+   +list([['Entalpia finale',fmt(hT,6),'kJ/kg'],['Rapporto m₂/m₁',fmt(need/m1,5),''],['Pressione della miscela',fmt(P*10,5),'bara']])+warn+sat
    +'<p class="muted">m₂ = m₁·(h₁ − h)/(h − h₂). Per un desurriscaldatore: corrente 1 il vapore, corrente 2 l’acqua.</p>';
   }
  }catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;}
@@ -158,12 +167,8 @@ const RUN={pq:runPQ,mix:runMix};
 document.addEventListener('submit',e=>{if(e.target.closest('#s-pq,#s-mix'))e.preventDefault();});
 document.addEventListener('input',e=>{const s=e.target.closest('#s-pq,#s-mix');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();});
 document.addEventListener('change',e=>{const s=e.target.closest('#s-pq,#s-mix');if(!s||!e.target.matches('select'))return;
- // Cambiando unità, i valori già scritti vengono convertiti.
- const id=e.target.id,old=mem[id]||(/tu$/.test(id)?'°C':'kg/h'),nw=e.target.value,cv=(ids,f)=>{for(const k of ids){const el=$(k),v=parse(el.value);if(el.value.trim()&&Number.isFinite(v))el.value=String(+f(v).toPrecision(6)).replace('.',',');}};
- if(id==='mx-tu'&&TU[old])cv(['m1-t','m2-t','mx-t'],v=>TU[nw][1](TU[old][0](v)));
- if(id==='q-tu'&&TU[old])cv(['q-t1','q-t2'],v=>TU[nw][1](TU[old][0](v)));
- if(id==='mx-mu'&&MU[old])cv(['m1-m','m2-m'],v=>v*MU[old]/MU[nw]);
- mem[id]=nw;save();RUN[s.id.slice(2)]();});
+ // I valori già scritti li converte guard.js, prima di questo evento.
+ mem[e.target.id]=e.target.value;save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=['pq',...(WATER?['mix']:[])].includes(h)?h:'prop';for(const x of ['prop','pq','mix']){const el=$('s-'+x);if(el)el.hidden=x!==k;}for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 document.addEventListener('eos',()=>{runPQ();runMix();});
 addEventListener('hashchange',go);go();runPQ();runMix();

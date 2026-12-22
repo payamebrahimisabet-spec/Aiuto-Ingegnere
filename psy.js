@@ -24,7 +24,11 @@ function Wwb(t,tw,p){
 }
 function bisect(f,a,b){let fa=f(a);for(let i=0;i<100;i++){const m=(a+b)/2,fm=f(m);if((fm>0)===(fa>0)){a=m;fa=fm;}else b=m;if(b-a<1e-9)break;}return (a+b)/2;}
 const dew=(pw,p)=>bisect(t=>psat(t,p)-pw,-100,200);
-const wetbulb=(t,W,p)=>bisect(tw=>Wwb(t,tw,p)-W,-100,t);
+// Il bulbo umido sta sotto l'ebollizione alla pressione p: oltre, la tensione di vapore supera p e l'equazione non ha senso.
+const boiling=p=>bisect(t=>psat(t,p)-p,-100,250);
+const wetbulb=(t,W,p)=>{const b=boiling(p);return bisect(tw=>Wwb(t,tw,p)-W,-100,t<b?t:b-1e-6);};
+// Umidità relativa dalla sola coppia t, rugiada: vale anche con rugiada oltre l'ebollizione atmosferica (camere in pressione).
+const relHum=(t,td,p=101.325)=>100*psat(td,p)/psat(t,p);
 const altitude=z=>101.325*(1-2.25577e-5*z)**5.2559;
 // Stato completo da t e una seconda grandezza: rh (%), tw, td (°C), W (kg/kg), h (kJ/kg).
 function state(p,t,kind,v){
@@ -42,6 +46,6 @@ function state(p,t,kind,v){
  Object.assign(out,{pw,rh:100*pw/ps,mu:W/Wsat,h:enthalpy(t,W),v:v_,rho:(1+W)/v_,td:pw>0?dew(pw,p):-Infinity,tw:wetbulb(t,W,p)});
  return out;
 }
-const api={pws,psat,fe,Wfrom,pwFrom,enthalpy,volume,Wwb,dew,wetbulb,altitude,state};
+const api={boiling,relHum,pws,psat,fe,Wfrom,pwFrom,enthalpy,volume,Wwb,dew,wetbulb,altitude,state};
 if(typeof module!=='undefined')module.exports=api;else window.aiutoPsy=api;
 })();

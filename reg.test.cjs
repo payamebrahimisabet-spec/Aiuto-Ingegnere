@@ -20,4 +20,12 @@ const ye=xs.map(x=>3*Math.exp(.4*x));r=R.fit('lin',xs,ye,'ln');near(r.coef[1][1]
 assert.equal(R.form('p2','ln'),'ln(y) = a + b·x + c·x²');near(R.fit('ant',T,P,'ln').coef[0][1],8.07131*Math.LN10,1e-6);
 // Esponenziale in forma logaritmica: ln(y) = ln a + b·x; log₁₀(y) = log₁₀ a + (b/ln 10)·x.
 r=R.fit('exp',xs,ye,'log10');near(r.coef[0][1],Math.log10(3),1e-12);near(r.coef[1][1],.4/Math.LN10,1e-12);assert.equal(R.form('pow','ln'),'ln(y) = a + b·ln(x)');
+// x quasi uguali: messaggio, non blocco.
+for(const id of ['lin','p2','exp','pow','log','inv','arr','ant'])assert.doesNotThrow(()=>R.fit(id,[1e6,1e6+1e-7,1e6+2e-7],[1,2,3]),id);
+assert.ok(R.fit('exp',[1e6,1e6+1e-7,1e6+2e-7],[1,2,3]).err);
+// Coefficienti mostrati: con le cifre indicate l'equazione ricopiata riproduce la curva entro lo 0,01%.
+{const S=require('./steam.js'),x=[313,333,353,373,393,413,433,453,473,493],y=x.map(t=>S.psat(t)*10);
+ for(const id of ['lin','p2','p3','p4','p5','p6','exp','arr']){const q=R.fit(id,x,y),d=R.digits(q,x),c=q.coef.map(v=>+v[1].toPrecision(d)),g=R.evalCoef(id,c);const sp=Math.max(...y);for(const t of x)near(g(t),q.f(t),Math.max(1.01e-4*Math.abs(q.f(t)),1.01e-6*sp));assert.ok(d>=6&&d<=15);}}
+assert.equal(R.solveAll(x=>x*x,4,-3,3).length,2);
+assert.equal(R.solveAll(x=>1/x,.013,-3,3.01).length,0);
 console.log('Test regressione superati.');

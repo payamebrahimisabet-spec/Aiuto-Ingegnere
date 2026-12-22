@@ -55,7 +55,9 @@ function run(){
  if(vals.some(x=>Number.isNaN(x))){$('a-out').innerHTML='<p class="muted">Correggi i campi in rosso.</p>';chart(p>0?p:101.325,null);return;}
  if(vals.some(x=>x==null)){$('a-out').innerHTML='<p class="muted">Inserisci i dati richiesti.</p>';chart(p>0?p:101.325,null);return;}
  const s=need.includes('td')?A.state(p,t,'td',td):A.state(p,t,'rh',rh);
- if(s.err){$('a-out').innerHTML=`<div class="spec-verdict bad"><b>✗ ${s.err==='sat'?`Oltre la saturazione a ${fix(t,1)} °C.`:'Valori non coerenti.'}</b></div>`;chart(p,null);return;}
+ if(s.err&&need.includes('td')&&td<=t+1e-9){ // rugiada oltre l'ebollizione a 1 atm: RH è comunque definita
+  $('a-out').innerHTML=`<div class="hv-cards one">${card(c.name,fix(A.relHum(t,td),1),'%')}</div><p class="muted">Con rugiada a ${fix(td,1)} °C la pressione deve essere almeno ${fmt(A.psat(td,p),4)} kPa: il punto non sta sul diagramma a 101,325 kPa.</p>`;chart(p,null);return;}
+ if(s.err){const top=100*p/A.psat(t,p);$('a-out').innerHTML=`<div class="spec-verdict bad"><b>✗ ${s.err==='sat'?`Oltre la saturazione a ${fix(t,1)} °C.`:`A ${fix(t,1)} °C e ${fmt(p,5)} kPa l’umidità relativa deve essere sotto ${fix(Math.floor(top*10)/10,1)}%:`}</b>${s.err==='sat'?'':' oltre, la pressione del vapore supererebbe quella totale.'}</div>`;chart(p,null);return;}
  const [v,u]=c.res(s);
  $('a-out').innerHTML=`<div class="hv-cards one">${card(c.name,v,u)}</div>`+(usesP?'':'<p class="muted">Non dipende dalla pressione: diagramma a 101,325 kPa.</p>');
  chart(p,s);

@@ -1,10 +1,10 @@
-# Farnsworth v1.4.3
+# Farnsworth v1.4.4
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`co2.html`): proprietà della CO₂. Modulo 06 (`calcoli.html`): calcoli vari. Modulo 07 (`potere.html`): potere calorifico. Modulo 08 (`tubi.html`): tubazioni. Modulo 09 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
 ## Avvio
 
-Estrai tutti i file e apri `index.html` in un browser. Nel modulo 02 le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Usa la virgola o il punto decimale, senza separatori delle migliaia: un valore come `1.500` è segnalato come ambiguo in tutti i moduli. Le quote comuni si conservano quando cambi geometria.
+Estrai tutti i file e apri `index.html` in un browser. Nel modulo 02 le quote sono interne, in m, mm, ft o in (piedi e pollici decimali); il livello è riferito al punto interno più basso. I risultati hanno due decimali e sono in m³ e m² con quote in m o mm, in ft³ e ft² con quote in ft o in; un valore non nullo sotto 0,005 appare come “< 0,01”. Il cambio di unità converte i valori inseriti. Vale in tutti i moduli: per i 7, 8, 9 e per PQ/TQ e Miscela lo fa `guard.js`. Usa la virgola o il punto decimale, senza separatori delle migliaia: un valore come `1.500` è segnalato come ambiguo in tutti i moduli. Le quote comuni si conservano quando cambi geometria.
 
 ## Geometrie e convenzioni
 

@@ -114,7 +114,7 @@ function runGas(){
   r.querySelector('.del').insertAdjacentHTML('beforebegin',w?`<td class="res">${fmt(H.lower(w.f,t)*k)}</td><td class="res">${fmt(w.f.h[t]*k)}</td>`:'<td class="res"></td><td class="res"></td>');
  }
  $('g-copy').disabled=!ok;
- G=null;
+ G=null;$('g-q').dataset.m='';
  if(!ok){spec();$('g-foot').innerHTML='';$('g-out').innerHTML=notes(msg)+'<p class="muted">Per ogni riga servono componente e quantità. Puoi lasciarne una vuota: sarà il resto a 100.</p>';return;}
  if(Math.abs(sum-100)>.005)msg.push([`La somma è ${fmt(sum)}%, non 100%: i risultati sono normalizzati a 100.`]);
  if(wet)msg.push(['L’HHV comprende la condensazione del vapore d’acqua già presente nel gas, come da ISO 6976.']);
@@ -132,7 +132,7 @@ function runGas(){
  $('g-out').innerHTML=notes(msg)+wob+(kgs!==null?power(kgs,L,S):'')
  +'<h3>Altre proprietà</h3>'+list([['Massa molare media',fmt(m.M),'kg/kmol'],['Densità a 0 °C',fmt(m.M/1000/H.V.normal),'kg/Nm³'],['Densità relativa all’aria',fmt(m.rel),''],['Fattore di compressibilità Z, 15 °C',fmt(w15.Z,6),'']]);
  const n=v=>String(Number(v.toPrecision(7))).replace('.',',');
- G={rows,m,kgs,t};
+ G={rows,m,kgs,t};$('g-q').dataset.m=m.M;
  spec();
  copyText=[['Componente',colName],...rows.map(r=>[r.f.name,n(r.x)]),[''],['Unità','LHV','HHV'],...all.map(([a,b,c])=>[a,n(b),n(c)]),['Massa molare kg/kmol',n(m.M)],[`Combustione a ${t} °C, gas ideale`]].map(r=>r.join('\t')).join('\n');
 }
@@ -207,7 +207,7 @@ function runComb(){
  let h=notes(msg)+`<div class="hv-cards"><div class="state-card"><span>Aria stechiometrica</span><div class="big"><strong>${fmt(gas?c.air:c.air*VN)}</strong> <span>${unit}</span></div></div><div class="state-card"><span>Eccesso d’aria</span><div class="big"><strong>${fmt((c.lambda-1)*100,4)}</strong> <span>%</span></div><span>λ = ${fmt(c.lambda,4)}</span></div></div>`
  +`<h3>Per unità di combustibile</h3><table class="units plain hv"><thead><tr><th scope="col"></th><th scope="col">${unit}</th><th scope="col">kg/kg</th></tr></thead><tbody>${rows.map(([k,n,m])=>`<tr><th scope="row">${k}</th><td>${fmt(gas?n:n*VN)}</td><td>${fmt(perKg(m))}</td></tr>`).join('')}</tbody></table>`
  +`<h3>Composizione dei fumi</h3><table class="units plain hv"><thead><tr><th scope="col"></th><th scope="col">% vol umido</th><th scope="col">% vol secco</th></tr></thead><tbody>${comp.map(([k,x])=>`<tr><th scope="row">${NAME[k]}</th><td>${fmt(100*x/c.wet)}</td><td>${k==='H2O'?'—':fmt(100*x/c.dry)}</td></tr>`).join('')}</tbody></table>`
- +`<p class="muted">Punto di rugiada dell’acqua: <b>${dew===null?'sotto 0 °C':fmt(dew,4)+' °C'}</b>.${c.flue.SO2>0?' Con lo zolfo il punto di rugiada acido (SO₃) è più alto e non è calcolato qui.':''}</p>`
+ +`<p class="muted">Punto di rugiada dell’acqua: <b>${dew===null?'sotto 0 °C':fmt(dew,4)+' °C'}</b>, con aria di combustione secca. Con aria umida (30 °C, 50–80%) sale di 2–3 °C e i fumi umidi aumentano del 2–3%: tienine conto contro la condensa.${c.flue.SO2>0?' Con lo zolfo il punto di rugiada acido (SO₃) è più alto e non è calcolato qui.':''}</p>`
  +`<h3>CO₂</h3><table class="units plain"><tbody>${[['kg CO₂ per kg di combustibile',fmt(co2kg)],...(gas?[['kg CO₂ per Nm³ di combustibile',fmt(c.co2/VN)]]:[]),['kg CO₂ per GJ (PCI)',fmt(co2GJ)],['kg CO₂ per MWh (PCI)',fmt(co2GJ*3.6)],...(kgs!==null?[['t CO₂ all’ora',fmt(kgs*3.6*co2kg)]]:[]),...(kgs!==null&&hrs?[['t CO₂ all’anno',fmt(kgs*3.6*co2kg*hrs)]]:[])].map(([k,v])=>`<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
  if(kgs!==null){const kmol=kgs*3600/Mf;h+=`<h3>Portate</h3><table class="units plain hv"><thead><tr><th scope="col"></th><th scope="col">Nm³/h</th><th scope="col">kg/h</th></tr></thead><tbody>${rows.slice(1).map(([k,n,m])=>`<tr><th scope="row">${k}</th><td>${fmt(n*kmol*VN)}</td><td>${fmt(m*kmol)}</td></tr>`).join('')}</tbody></table>`;}
  // NOx: concentrazione all'O2 di riferimento, poi massa con i fumi secchi a quell'O2.

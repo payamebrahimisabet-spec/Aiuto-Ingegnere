@@ -12,7 +12,7 @@ let previousUnit=unit.value;
 // In mm "1.500" è quasi sempre 1500 scritto con il separatore delle migliaia: non va letto come 1,5 mm.
 const ambiguous=(s,u)=>u==='mm'&&/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s);
 function number(el,u=unit.value){
- const raw=el.value.trim(), s=raw.replace(',','.');
+ const raw=el.value.trim(), s=(/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(raw)?raw.replace(/\./g,''):raw).replace(',','.');
  if(ambiguous(raw,u))return NaN;
  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
 }
