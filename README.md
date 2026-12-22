@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v1.0.3
+# Aiuto Ingegnere v1.0.4
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
@@ -143,6 +143,6 @@ Crea un repository `aiuto-ingegnere`, carica i file estratti nella radice di `ma
 - Psicrometria ASHRAE 2017 (saturazione IAPWS) per calcolo richiesto: RH da T e rugiada; rugiada da T e RH; umidità specifica, bulbo umido, entalpia e umidità assoluta da T, RH e pressione, con diagramma psicrometrico e punto operativo. Pressione o altitudine.
 
 ### Altre sezioni della v1.0
-- **3.2 / 4.2 Calcolo PQ / TQ** (acqua e ammoniaca): stato bifasico da pressione o temperatura e duty (frazione di vapore).
+- **3.2 / 4.2 Calcolo PQ / TQ** (acqua e ammoniaca): da condizione d'ingresso, portata e duty termico (anche zero, flash adiabatico) la condizione d'uscita a pressione (PQ) o temperatura (TQ) nota: T o P, frazione di vapore, portate di vapore e liquido.
 - **3.3 Miscela** (corrente 1 vapore, corrente 2 acqua liquida; unità di temperatura °C/°F/K e di portata kg/h, kg/s, t/h, lb/h): stato della miscela di due correnti o portata d'acqua per una temperatura finale (desurriscaldatore).
 - **6.4 Acqua nel gas naturale:** contenuto d'acqua ⇄ punto di rugiada (Bukacek), con confronto con la specifica di rete (−5 °C a 70 barg).
