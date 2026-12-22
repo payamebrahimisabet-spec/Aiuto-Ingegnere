@@ -1,4 +1,4 @@
-# Aiuto Ingegnere v1.1.3
+# Aiuto Ingegnere v1.1.4
 
 Modulo 01 (`index.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`calcoli.html`): calcoli vari. Modulo 06 (`potere.html`): potere calorifico. Modulo 07 (`tubi.html`): tubazioni. Modulo 08 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 

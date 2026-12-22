@@ -49,7 +49,11 @@ function nice(a,b,n=5){const s=(b-a)/n,p=10**Math.floor(Math.log10(s)),m=s/p,st=
 let cur=null;
 function run(){
  const xn=$('rg-xn').value.trim()||'x',yn=$('rg-yn').value.trim()||'y';mem.xn=xn;mem.yn=yn;$('rg-hx').textContent=xn;$('rg-hy').textContent=yn;
- const id=$('rg-model').value,tr=$('rg-tr').value,{pts,bad}=points();mem.model=id;mem.tr=tr;$('rg-form').textContent=R.form(id,tr);
+ // Antoine è sempre logaritmica: niente scala lineare.
+ const sel=$('rg-tr'),ant=$('rg-model').value==='ant',want=ant?[['log10','Logaritmica · log₁₀(y)'],['ln','Logaritmica · ln(y)']]:[['none','Lineare · y'],['log10','Logaritmica · log₁₀(y)'],['ln','Logaritmica · ln(y)']];
+ if(sel.options.length!==want.length){const v=sel.value;sel.innerHTML=options(want,want.some(w=>w[0]===v)?v:(ant?'log10':(mem.trLin||'none')));}
+ if(!ant)mem.trLin=sel.value;
+ const id=$('rg-model').value,tr=sel.value,{pts,bad}=points();mem.model=id;mem.tr=tr;$('rg-form').textContent=R.form(id,tr);
  $('rg-trnote').textContent=R.MODELS[id].interp&&tr!=='none'?'Le interpolazioni passano per i punti: la scala di y cambia solo l’asse del grafico.':tr!=='none'?`Scala logaritmica: il modello è adattato su ${tr==='ln'?'ln(y)':'log₁₀(y)'}, quindi formula e coefficienti cambiano; il grafico ha l’asse y logaritmico.`:'';save();cur=null;
  const out=$('rg-out'),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  if(bad.length){out.innerHTML=`<p class="muted">Controlla le righe ${bad.join(', ')}: servono numeri.</p>`;chart(pts,null,xn,yn);cmp(xs,ys,id);pred();return;}
