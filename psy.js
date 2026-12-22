@@ -10,8 +10,14 @@ function pws(t){
  const q=T+N[8]/(T-N[9]),a=q*q+N[0]*q+N[1],b=N[2]*q*q+N[3]*q+N[4],c=N[5]*q*q+N[6]*q+N[7];
  return 1000*(2*c/(-b+Math.sqrt(b*b-4*a*c)))**4;
 }
-// Fattore di aumento per l'aria umida (Buck 1981): la saturazione nell'aria è un po' più alta che nel vapore puro.
-const fe=(t,p)=>t<0.01?1.0003+4.18e-5*p:1.0007+3.46e-5*p;
+// Fattore di aumento: la saturazione nell'aria è un po' più alta che nel vapore puro, e la differenza si annulla quando il vapore riempie tutto (pws → p).
+// Polinomi adattati alla formulazione ASHRAE RP-1485 (Herrmann, Kretzschmar e Gatley 2009): scarto entro 0,05% da −60 a 150 °C e da 50 a 1000 kPa.
+const poly=(c,t)=>c.reduceRight((s,v)=>s*t+v,0);
+function fe(t,p){
+ const v=pws(t),d=p-v;if(!(d>0))return 1;
+ return Math.exp(t<.01?d*(poly([3.77032e-5,-2.42245e-7,4.94945e-9],t)+5.83326e-11*d)
+  :d*(poly([3.59439e-5,-3.30424e-7,1.9115e-9,-4.14396e-12],t)+v/p*poly([6.35882e-4,-9.38674e-6,5.71219e-8,-1.2865e-10],t)-1.26591e-10*d));
+}
 const psat=(t,p)=>fe(t,p)*pws(t);
 const Wfrom=(pw,p)=>MW*pw/(p-pw);
 const pwFrom=(W,p)=>p*W/(MW+W);

@@ -12,4 +12,6 @@ assert.equal(A.state(101.325,20,'W',.02).err,'sat');near(A.altitude(1000),89.875
 for(const [p,t,rh] of [[101.325,120,50],[101.325,150,20],[101.325,130,20],[60,90,80],[300,150,50]]){const q=A.state(p,t,'rh',rh);assert.ok(q.tw<t-1&&q.tw>=q.td-0.1,`tw ${q.tw}`);near(A.Wwb(t,q.tw,p)/q.W,1,1e-4);}
 // Umidità relativa con rugiada oltre 100 °C: rapporto tra le tensioni di vapore.
 near(A.relHum(130,110),53.05,0.05);near(A.relHum(25,13.867,101.325),50,0.05);
+// Aria in pressione e calda, confronto con CoolProp (il vecchio fattore di Buck sbagliava W fino al 12%).
+s=A.state(500,150,'rh',90);near(s.W/3.7842,1,.004);s=A.state(500,150,'rh',30);near(s.td,109.3926,.02);s=A.state(101.325,70,'rh',100);near(A.fe(70,101.325),1.0061,1e-4);near(A.fe(110,101.325),1,1e-12);
 console.log('Test aria umida superati.');

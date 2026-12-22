@@ -2,7 +2,7 @@
 'use strict';
 const U=aiutoUnits,K=aiutoCalc,$=id=>document.getElementById(id),KEY='aiuto-calcoli';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=6){

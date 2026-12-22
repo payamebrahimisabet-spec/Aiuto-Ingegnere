@@ -2,7 +2,7 @@
 'use strict';
 const H=aiutoHV,$=id=>document.getElementById(id),KEY='aiuto-lhv';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const SUP={'-':'⁻',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
 function fmt(n,d=5){
  if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';const a=Math.abs(n);
@@ -76,7 +76,7 @@ function addRow(focus){
  $('g-rows').append(r);if(focus)r.querySelector('input').focus();return r;
 }
 for(let i=0;i<4;i++)addRow();
-if(mem.lim)for(const [k,v] of Object.entries(mem.lim))v.forEach((x,j)=>{const el=document.querySelector(`[data-l=${k}${j}]`);if(el&&x!=null)el.value=String(x).replace('.',',');});
+if(mem.lim)for(const [k,v] of Object.entries(mem.lim))if(Array.isArray(v))v.forEach((x,j)=>{const el=document.querySelector(`[data-l=${k}${j}]`);if(el&&x!=null)el.value=String(x).replace('.',',');});
 document.getElementById('g-lim').addEventListener('input',e=>{e.stopPropagation();spec();});
 $('g-add').addEventListener('click',()=>{addRow(true);runGas();});
 $('g-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('g-rows').children.length)addRow();runGas();});

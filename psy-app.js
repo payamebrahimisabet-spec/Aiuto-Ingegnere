@@ -2,7 +2,7 @@
 'use strict';
 const A=aiutoPsy,$=id=>document.getElementById(id),KEY='aiuto-aria';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?(Math.abs(n)<.5*10**-k?0:n).toFixed(k).replace('.',',').replace('-','−'):'—';
@@ -94,6 +94,6 @@ function chart(p,s){
 }
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.matches('input'))run();});
-document.addEventListener('change',e=>{if(!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;save();run();});
+document.addEventListener('change',e=>{if(!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;for(const x of document.querySelectorAll('#s-aria input'))mem[x.id]=x.value.trim();save();run();});
 run();
 })();

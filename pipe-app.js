@@ -2,7 +2,7 @@
 'use strict';
 const P=aiutoPipe,$=id=>document.getElementById(id),KEY='aiuto-tubi';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
@@ -205,7 +205,7 @@ fillNps();fillSch();fillEn();fillMat();
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('input',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('input'))return;if(e.target.id==='p-t')runTubo();else if(s.id!=='s-tubo')RUN[s.id.slice(2)]();});
 document.addEventListener('change',e=>{const s=e.target.closest('.calc');if(!s||!e.target.matches('select'))return;if(e.target.id)mem[e.target.id]=e.target.value;
- if(e.target.id==='p-nps')fillSch();if(e.target.id==='p-de')fillEn();if(e.target.id==='r-g'){$('r-m').value='';mem['r-m']='';fillMat();}for(const k of ['p-nps','p-sch','p-de','p-ent'])mem[k]=$(k).value;save();RUN[s.id.slice(2)]();});
+ if(e.target.id==='p-nps')fillSch();if(e.target.id==='p-de')fillEn();if(e.target.id==='r-g'){$('r-m').value='';mem['r-m']='';fillMat();}for(const k of ['p-nps','p-sch','p-de','p-ent'])mem[k]=$(k).value;for(const x of s.querySelectorAll('input[id]'))mem[x.id]=x.value.trim();save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=RUN[h]?h:'tubo';for(const x in RUN)$('s-'+x).hidden=x!==k;for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 addEventListener('hashchange',go);go();runTubo();runRating();runSpess();runDil();
 })();

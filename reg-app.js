@@ -3,7 +3,7 @@
 // 5.7 Regressione: tabella x, y → curva scelta, coefficienti, bontà e grafico.
 const R=aiutoReg,$=id=>document.getElementById(id),KEY='aiuto-reg';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=6){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-300)return '0';const a=Math.abs(n);if(a>=1e7||a<1e-4){const [m,e]=n.toExponential(d-1).split('e');return m.replace('.',',').replace('-','−')+'·10'+[...String(Number(e))].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]??'⁻').join('');}return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const plain=n=>String(Number(n.toPrecision(10))).replace('.',',');
@@ -29,7 +29,7 @@ function addRow(x='',y='',focus){
  $('rg-rows').append(r);if(focus)r.querySelector('input').focus();return r;
 }
 const renumber=()=>[...$('rg-rows').children].forEach((r,i)=>r.querySelector('.num').textContent=i+1);
-(mem.pts&&mem.pts.length?mem.pts:[]).forEach(([x,y])=>addRow(x,y));while($('rg-rows').children.length<5)addRow();
+(Array.isArray(mem.pts)?mem.pts.filter(Array.isArray):[]).forEach(([x,y])=>addRow(x,y));while($('rg-rows').children.length<5)addRow();
 $('rg-add').addEventListener('click',()=>{addRow('','',true);});
 $('rg-clear').addEventListener('click',()=>{$('rg-rows').innerHTML='';for(let i=0;i<5;i++)addRow();run();});
 $('rg-rows').addEventListener('click',e=>{if(!e.target.matches('.mix-del'))return;e.target.closest('tr').remove();if(!$('rg-rows').children.length)addRow();renumber();run();});

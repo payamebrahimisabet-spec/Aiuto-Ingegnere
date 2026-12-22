@@ -3,7 +3,7 @@
 // Sezioni aggiuntive dei moduli 3 e 4: calcolo PQ / TQ (acqua e ammoniaca) e miscela (solo acqua).
 const F=aiutoFluid,$=id=>document.getElementById(id),WATER=document.body.dataset.fluid==='h2o',KEY='aiuto-flash-'+document.body.dataset.fluid;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{};}catch{}
+let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
@@ -168,7 +168,8 @@ document.addEventListener('submit',e=>{if(e.target.closest('#s-pq,#s-mix'))e.pre
 document.addEventListener('input',e=>{const s=e.target.closest('#s-pq,#s-mix');if(s&&e.target.matches('input'))RUN[s.id.slice(2)]();});
 document.addEventListener('change',e=>{const s=e.target.closest('#s-pq,#s-mix');if(!s||!e.target.matches('select'))return;
  // I valori già scritti li converte guard.js, prima di questo evento.
- mem[e.target.id]=e.target.value;save();RUN[s.id.slice(2)]();});
+ // Si salvano tutti i campi, anche quelli nascosti: con l'unità nuova il numero vecchio avrebbe un altro significato.
+ mem[e.target.id]=e.target.value;for(const x of s.querySelectorAll('input[id]'))mem[x.id]=x.value.trim();save();RUN[s.id.slice(2)]();});
 function go(){const h=location.hash.slice(1),k=['pq',...(WATER?['mix']:[])].includes(h)?h:'prop';for(const x of ['prop','pq','mix']){const el=$('s-'+x);if(el)el.hidden=x!==k;}for(const a of document.querySelectorAll('.sub a'))a.toggleAttribute('aria-current',a.hash==='#'+k);}
 document.addEventListener('eos',()=>{runPQ();runMix();});
 addEventListener('hashchange',go);go();runPQ();runMix();
