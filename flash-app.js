@@ -6,6 +6,8 @@ const {esc,parse}=aiutoNum;
 let mem={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))mem=o;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem));}catch{}};
 function fmt(n,d=5){if(!Number.isFinite(n))return '—';if(Math.abs(n)<1e-12)return '0';return new Intl.NumberFormat('it-IT',{maximumSignificantDigits:d,useGrouping:false}).format(n).replace('-','−');}
+// Entalpia da mostrare, con lo zero scelto nel modulo 3 (F.hz).
+const fh=(h,d)=>F.hz?fmt(h+F.hz,6):fmt(h,d);
 const fix=(n,k)=>Number.isFinite(n)?n.toFixed(k).replace('.',',').replace('-','−'):'—';
 const options=(l,s)=>l.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(t)}</option>`;}).join('');
 const pick=(id,l,def)=>l.some(o=>String(Array.isArray(o)?o[0]:o)===String(mem[id]))?mem[id]:def;
@@ -98,13 +100,13 @@ function runPQ(){
  }catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
  const dh=Q===0?0:Q*3600/m,h2=s1.h+dh,cap=t=>t[0].toUpperCase()+t.slice(1);
  flowEl.dataset.heat=Q>0?'hot':Q<0?'cold':'none';
- inlet.textContent=`${cap(phase(s1))}, ${fmt(s1.h,6)} kJ/kg${sat?`, ${k==='p'?fix(tu[1](s1.T-273.15),2)+' '+TN:fmt(s1.P*10,5)+' bara'}`:''}`;
+ inlet.textContent=`${cap(phase(s1))}, ${fh(s1.h,6)} kJ/kg${sat?`, ${k==='p'?fix(tu[1](s1.T-273.15),2)+' '+TN:fmt(s1.P*10,5)+' bara'}`:''}`;
  heat.textContent=Q===0?'Duty zero: entalpia costante.':`${Q>0?'Calore fornito':'Calore tolto'}, ${fmt(Math.abs(dh),5)} kJ/kg.`;
  let s2;try{s2=pq?statePH(toMPa(p2,pu2),h2):stateTH(t2+273.15,h2);}catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return;}
  if(s2.err){out.innerHTML=`<div class="spec-verdict bad"><b>✗ ${esc(s2.err)}</b></div>`;return;}
  const M=v=>fmt(v/mu,5),MN=$('q-m-u').value,T=c=>fix(tu[1](c-273.15),2),x=s2.x,two=x!=null&&x>0&&x<1;
  const rows=two?[...(m!=null?[['Portata di vapore',M(m*x),MN],['Portata di liquido',M(m*(1-x)),MN],['Portata volumetrica del vapore',fmt(m*x*F.saturation({p:s2.P}).g.v,5),'m³/h']]:[])]:[];
- const line=`${cap(phase(s2))}, ${fmt(h2,6)} kJ/kg`;
+ const line=`${cap(phase(s2))}, ${fh(h2,6)} kJ/kg`;
  out.innerHTML=`<div class="hv-cards">${pq?card('<span class="sr">Temperatura d’uscita</span>',T(s2.T),TN,line):card('<span class="sr">Pressione d’uscita</span>',fmt(s2.P*10,5),'bara',line)}${two?card('Frazione di vapore',fix(x*100,2),'%'):''}</div>`
  +(rows.length?list(rows):'')
  +(s2.P>s1.P*(1+1e-4)?`<div class="alert alert-standard"><strong>La pressione sale da ${fmt(s1.P*10,4)} a ${fmt(s2.P*10,4)} bara</strong> Con il solo scambio di calore non è possibile: serve una pompa o un compressore, e il suo lavoro va sommato al duty. ${pq?'Controlla la pressione d’uscita.':'Controlla temperatura d’uscita e duty.'}</div>`:'')
@@ -148,7 +150,7 @@ function runMix(){
   if(mode==='t'){
    const h=(m1*a.h+m2*b.h)/(m1+m2),s=finalState(P,h);
    out.innerHTML=`<div class="hv-cards">${card('Temperatura della miscela',T(s.T-273.15),TN)}${card(s.x!=null?'Frazione di vapore':'Stato',s.x!=null?fix(s.x*100,2):s.d[0].toUpperCase()+s.d.slice(1),s.x!=null?'%':'')}</div>`
-   +list([['Portata totale',M(m1+m2),MN],['Entalpia della miscela',fmt(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${T(a.T-273.15)} ${TN}, ${fmt(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${T(b.T-273.15)} ${TN}, ${fmt(b.h,5)} kJ/kg`,'']])+warn+sat
+   +list([['Portata totale',M(m1+m2),MN],['Entalpia della miscela',fh(h,6),'kJ/kg'],['Pressione della miscela',fmt(P*10,5),'bara'],['Corrente 1',`${a.d}, ${T(a.T-273.15)} ${TN}, ${fh(a.h,5)} kJ/kg`,''],['Corrente 2',`${b.d}, ${T(b.T-273.15)} ${TN}, ${fh(b.h,5)} kJ/kg`,'']])+warn+sat
    +'<p class="muted">Miscelazione adiabatica: h = (m₁·h₁ + m₂·h₂)/(m₁ + m₂), stato finale alla pressione della miscela.</p>';
   }else{
    const TK=tf+273.15;let hT;
@@ -157,7 +159,7 @@ function runMix(){
    const need=m1*(a.h-hT)/(hT-b.h);
    if(!(need>0)){out.innerHTML=`<div class="spec-verdict bad"><b>✗ Con queste correnti non si arriva a ${T(tf)} ${TN}:</b> la temperatura voluta deve stare tra quelle delle due correnti.</div>`+warn;return;}
    out.innerHTML=`<div class="hv-cards">${card('Portata della corrente 2',M(need),MN)}${card('Portata totale',M(m1+need),MN)}</div>`
-   +list([['Entalpia finale',fmt(hT,6),'kJ/kg'],['Rapporto m₂/m₁',fmt(need/m1,5),''],['Pressione della miscela',fmt(P*10,5),'bara']])+warn+sat
+   +list([['Entalpia finale',fh(hT,6),'kJ/kg'],['Rapporto m₂/m₁',fmt(need/m1,5),''],['Pressione della miscela',fmt(P*10,5),'bara']])+warn+sat
    +'<p class="muted">m₂ = m₁·(h₁ − h)/(h − h₂). Per un desurriscaldatore: corrente 1 il vapore, corrente 2 l’acqua.</p>';
   }
  }catch(e){out.innerHTML=`<p class="muted">${esc(e.message)}</p>`;}
