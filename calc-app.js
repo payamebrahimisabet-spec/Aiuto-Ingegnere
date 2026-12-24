@@ -140,7 +140,7 @@ function runRe(){
  if(r.regime==='transition')warn.push('Tra Re 2300 e 4000 il moto è instabile: f può oscillare tra il valore laminare e quello turbolento. Qui uso il valore turbolento (Colebrook), più prudente per le perdite.');
  if(r.rel>.05)warn.push('ε/D supera 0,05: sei fuori dal campo del diagramma di Moody. Controlla diametro e scabrezza.');
  $('e-out').innerHTML=alert(warn)+`<div class="state-card regime-${r.regime}"><div class="big"><strong>Re = ${fmt(r.Re,5)}</strong></div><span><b>${REG[r.regime]}</b>${r.zone?`. ${ZONE[r.zone]}.`:r.regime==='laminar'?'. La scabrezza non conta: f = 64/Re.':'.'}</span></div>`
- +table([['Fattore di attrito f (Darcy)',fmt(r.f,5),''],['Fattore di attrito (Fanning = f/4)',fmt(r.f/4,5),''],['Velocità media',fmt(v,5),'m/s'],['Scabrezza relativa ε/D',fmt(r.rel,4),''],['Perdita di carico distribuita',known?fmt(r.gradient*100/1e5,5):'—','bar ogni 100 m'],['Perdita di carico in altezza',fmt(r.f*v*v/2/D/9.80665*100,5),'m di fluido ogni 100 m']])
+ +table([['Fattore di attrito f (Darcy)',fmt(r.f,5),''],['Fattore di attrito (Fanning = f/4)',fmt(r.f/4,5),''],['Velocità media',fmt(v,5),'m/s'],['ρv²',known?fmt(rho*v*v,5):'—','Pa'],['Numero di Froude v/√(g·D)',fmt(v/Math.sqrt(9.80665*D),4),''],['Scabrezza relativa ε/D',fmt(r.rel,4),''],['Perdita di carico distribuita',known?fmt(r.gradient*100/1e5,5):'—','bar ogni 100 m'],['Perdita di carico in altezza',fmt(r.f*v*v/2/D/9.80665*100,5),'m di fluido ogni 100 m']])
  +'<p class="muted">Tubo circolare pieno. Solo perdite distribuite nel tratto rettilineo, senza curve, valvole o dislivelli. Per gas e vapore la densità è considerata costante: il risultato vale se la perdita totale è sotto circa il 10% della pressione assoluta d’ingresso.</p>';
  moody(r);
 }

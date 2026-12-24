@@ -25,14 +25,15 @@ const KC=4.1868,BTU=1.05505585262,LB=.45359237;
 const MASS=[['MJ/kg',1],['kJ/kg',1000],['kcal/kg',1000/KC],['kWh/kg',1/3.6],['Btu/lb',1000*LB/BTU]];
 // Da MJ/kmol (= kJ/mol) alle unità di volume.
 const VOL=[['MJ/Nm³',1/H.V.normal/1000],['kcal/Nm³',1/H.V.normal/KC],['kWh/Nm³',1/H.V.normal/3600],['MJ/Sm³',1/H.V.standard/1000],['kcal/Sm³',1/H.V.standard/KC],['kWh/Sm³',1/H.V.standard/3600],['Btu/scf',1/H.V.scf*.3048**3/BTU]];
-const unitFactor=(u,M)=>{const m=MASS.find(x=>x[0]===u);if(m)return m[1]/M;const v=VOL.find(x=>x[0]===u);return v?v[1]:1;};
+const MOL=[['MJ/kmol',1],['kcal/kmol',1000/KC]];
+const unitFactor=(u,M)=>{const m=MASS.find(x=>x[0]===u);return m?m[1]/M:[...VOL,...MOL].find(x=>x[0]===u)[1];};
 // kg/s → potenza con MJ/kg
 const power=(kgs,l,h)=>`<h3>Potenza termica</h3>${table([['MW',fmt(kgs*l),fmt(kgs*h)],['kW',fmt(kgs*l*1000),fmt(kgs*h*1000)],['Gcal/h',fmt(kgs*l*3.6/KC),fmt(kgs*h*3.6/KC)],['MMBtu/h',fmt(kgs*l*3.6/BTU),fmt(kgs*h*3.6/BTU)]])}`;
 const flowBox=(id,units,def)=>`<div class="field qty"><label for="${id}"><span class="field-name"><span class="name">Portata di combustibile <i>facoltativa</i></span></span></label><div class="qty-row"><input id="${id}" inputmode="decimal"><select id="${id}-u" data-mem aria-label="Unità della portata">${options(units,units.includes(mem[id+'-u'])?mem[id+'-u']:def)}</select></div><small class="msg" id="${id}-msg" hidden>Deve essere un numero maggiore di zero.</small></div>`;
 function flow(id){const t=$(id).value.trim(),v=parse(t),bad=t&&!(v>0);$(id+'-msg').hidden=!bad;return t&&!bad?v:null;}
 
 /* 7.1 Gas */
-$('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autocomplete="off"><div class="mix-top">${select('g-basis','Composizione in',[['mol','% molare (= % volume)'],['mass','% in massa']],'mol')}${select('g-unit','Unità del potere calorifico',['MJ/kg','kcal/kg','Btu/lb',...VOL.map(v=>v[0]),'MJ/kmol'],'MJ/Nm³')}${select('g-t','Temperatura di combustione',[['25','25 °C'],['15','15 °C (contratti gas)']],'25')}${flowBox('g-q',['Nm³/h','Sm³/h','kg/h','kmol/h'],'Nm³/h')}</div>
+$('s-gas').innerHTML=`<section class="panel"><h2>Miscela gassosa</h2><form autocomplete="off"><div class="mix-top">${select('g-basis','Composizione in',[['mol','% molare (= % volume)'],['mass','% in massa']],'mol')}${select('g-unit','Unità del potere calorifico',['MJ/kg','kcal/kg','Btu/lb',...VOL.map(v=>v[0]),...MOL.map(m=>m[0])],'MJ/Nm³')}${select('g-t','Temperatura di combustione',[['25','25 °C'],['15','15 °C (contratti gas)']],'25')}${flowBox('g-q',['Nm³/h','Sm³/h','kg/h','kmol/h'],'Nm³/h')}</div>
 <p class="muted">Scegli i componenti dall’elenco. Puoi anche incollare due colonne da Excel (nome o formula e %). Le colonne arancio sono i risultati.</p>
 <div class="table-scroll"><table class="mix"><thead id="g-head"></thead><tbody id="g-rows"></tbody><tfoot id="g-foot"></tfoot></table></div>
 <div class="mix-actions"><button type="button" id="g-add">+ Aggiungi riga</button><button type="button" id="g-copy" class="ghost">Copia risultati</button></div><div id="g-out" aria-live="polite"></div>
@@ -120,7 +121,7 @@ function runGas(){
  const m=H.mixture(rows,basis,t),k=unitFactor(u,m.M),L=m.lhv/m.M,S=m.hhv/m.M;
  if(m.hhv===0)msg.push(['La miscela non contiene componenti combustibili.']);
  $('g-foot').innerHTML=`<tr><th scope="row">Miscela</th><td>${fmt(sum)}</td><td class="res">${fmt(m.lhv*k)}</td><td class="res">${fmt(m.hhv*k)}</td><td class="del"></td></tr>`;
- const all=[...MASS.map(([n,f])=>[n,L*f,S*f]),...VOL.map(([n,f])=>[n,m.lhv*f,m.hhv*f]),['MJ/kmol',m.lhv,m.hhv]];
+ const all=[...MASS.map(([n,f])=>[n,L*f,S*f]),...VOL.map(([n,f])=>[n,m.lhv*f,m.hhv*f]),...MOL.map(([n,f])=>[n,m.lhv*f,m.hhv*f])];
  const kgs=q===null?null:q/3600*({'kg/h':1,'kmol/h':m.M,'Nm³/h':m.M/1000/H.V.normal,'Sm³/h':m.M/1000/H.V.standard})[$('g-q-u').value];
  const w15=H.wobbe(rows,basis,t,15),w0=H.wobbe(rows,basis,t,0);
  // Wobbe nell'unità scelta; per le unità di massa o molari, che non hanno senso per il Wobbe, MJ/Sm³.
