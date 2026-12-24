@@ -44,7 +44,7 @@ fieldset{margin:16px 0;padding:2px 0 0;border:0;border-top:1.5px solid var(--lin
 .boot-toggle{display:flex;align-items:center;gap:10px;min-height:44px}.boot-toggle input{width:22px;min-height:22px;margin:0;accent-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted)}.chips:empty{display:none}.chip{background:var(--tint);color:var(--ink);border-radius:22px;padding:4px 14px;text-align:left}
 .grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grid2 label{margin:0}.grid2 .edge input{background:var(--tint)}.grid2 .sym{background:none;color:inherit;padding:0;font-weight:700}
-.eos{display:block;margin:16px 0 0}.eos label{margin:0}.eos .muted{margin:6px 0 0}.eos label:has(#hzero){margin-top:14px}
+.eos{display:block;margin:16px 0 0}.eos label{margin:0}.eos .muted{margin:6px 0 0}.eos p+label{margin-top:14px}
 
 /* Linea di processo */
 .calc,.flow-page{margin-top:22px}.layout,.output-stack{display:contents}.panel{min-width:0}.flow{display:block}

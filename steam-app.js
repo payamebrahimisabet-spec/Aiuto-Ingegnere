@@ -159,9 +159,14 @@ function describe(q,o){
  return o.T>ts?['Vapore surriscaldato',`${d(o.T-ts)} sopra la saturazione (Tsat = ${show('T',ts)}).`]:['Liquido sottoraffreddato',`${d(ts-o.T)} sotto la saturazione (Tsat = ${show('T',ts)}).`];
 }
 let table=''; // testo per la copia
-// Zero dell'entalpia: si sposta solo ciò che si mostra; i calcoli usano sempre lo zero delle tabelle.
-const H_ASPEN=-15970.3; // kJ/kg, da un caso Aspen Steam Tables (400 °C, 40 bara: −12 755,9)
-const shifted=o=>S.hz?Object.assign({},o,Object.fromEntries(['h','u','a','g'].filter(k=>o[k]!==undefined).map(k=>[k,o[k]+S.hz]))):o;
+// Zero di entalpia ed entropia: si sposta solo ciò che si mostra; i calcoli usano sempre lo zero delle tabelle.
+// Costanti ricavate da casi calcolati con Aspen e confrontate con ΔHf e ΔGf (kJ/kg, kJ/(kg·K)).
+const ZERO={
+ h2o:{h:-15970.3,s:0,note:'h di Aspen = h delle tabelle − 15 970,3 kJ/kg. Entropia, duty e temperature non cambiano.'},
+ nh3:{h:-4393.47,s:-12.9098,note:'h di Aspen = h delle tabelle − 4393,5 kJ/kg; s di Aspen = s − 12,910 kJ/(kg·K). Duty e temperature non cambiano.'}
+}[document.body.dataset.fluid];
+S.hz=0;S.sz=0;
+const shifted=o=>{if(!S.hz)return o;const r={...o};for(const k of ['h','u','a','g'])if(o[k]!==undefined)r[k]=o[k]+S.hz-(k==='a'||k==='g'?o.T*S.sz:0);if(o.s!==undefined)r.s=o.s+S.sz;return r;};
 function render(cols,title,note){
  const u=U(),many=cols.length>1,list=rows();
  for(const c of cols)c.o.pa=c.o.p;
@@ -173,7 +178,7 @@ function render(cols,title,note){
   :cols[0].o.sigma===undefined?'<p class="muted">La tensione superficiale esiste solo in saturazione, dove liquido e vapore convivono.</p>':'');
  table=[[ 'Proprietà','Simbolo','Unità',...cols.map(c=>c.name)],...list.flatMap(([,rows])=>rows.map(([k,sym,name,unit])=>[name,sym,unit||u[k][0],...cols.map(c=>{const n=k==='x'?c.o.x:u[k]?(c.o[k]===undefined?undefined:u[k][1](c.o[k])):c.o[k];return Number.isFinite(n)?String(Number(n.toPrecision(7))).replace('.',','):'';})])),
   ...(cols.some(c=>c.o.kAlt)?[['Conduttività termica (Tufeu 1984)','λ',u.k[0],...cols.map(c=>c.o.kAlt?String(Number(u.k[1](c.o.kAlt).toPrecision(7))).replace('.',','):'')]]:[]),
-  ...(S.model?[['Equazione di stato','','',S.model==='95'?'IAPWS-95':'IAPWS-IF97']]:[]),...(S.hz?[['Zero dell’entalpia','','','Aspen, elementi a 25 °C']]:[])].map(r=>r.join('\t')).join('\n');
+  ...(S.model?[['Equazione di stato','','',S.model==='95'?'IAPWS-95':'IAPWS-IF97']]:[]),...(S.hz?[[S.sz?'Zero di entalpia ed entropia':'Zero dell’entalpia','','','Aspen, elementi a 25 °C']]:[])].map(r=>r.join('\t')).join('\n');
  copy.hidden=false;
 }
 function warnings(o){
@@ -188,7 +193,7 @@ function draw(o){
  const X=s=>L+(s-smin)/(smax-smin)*(W-L-right),Y=t=>H-B-(t-S.TMIN)/(Tmax-S.TMIN)*(H-B-top);
  const path=a=>a.map(([s,t],i)=>`${i?'L':'M'}${X(s).toFixed(1)} ${Y(t).toFixed(1)}`).join('');
  const ticks=(a,b,n)=>{const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),st=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=r),out=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9;v+=st)out.push(v);return out;};
- const tT=ticks(u.T[1](S.TMIN),u.T[1](Tmax),5),tS=ticks(0,u.s[1](smax),5),sk=u.s[1](1);
+ const tT=ticks(u.T[1](S.TMIN),u.T[1](Tmax),5),sz=S.sz,sk=u.s[1](1),tS=ticks(sk*sz,sk*(smax+sz),5);
  let iso=[];
  if(o){
   const at=t=>S.valid(t,o.p)?S.single(t,o.p):null,ts=o.p>=S.PMIN&&o.p<S.PC?S.tsat(o.p):null;
@@ -201,7 +206,7 @@ function draw(o){
  const endLabel=iso.length>2?iso[iso.length-1]:null;
  diagram.innerHTML=`<svg class="vessel-sketch ts" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramma temperatura-entropia con la campana di saturazione${o?', l’isobara e il punto di stato':''}">
  ${tT.map(v=>{const y=Y(u.T[2](v));return `<line x1="${L}" x2="${W-right}" y1="${y}" y2="${y}" class="ts-grid"/>${txt(L-8,y+6,short(v),'sk-end')}`;}).join('')}
- ${tS.map(v=>txt(X(v/sk),H-B+24,short(v,3),'sk-center')).join('')}
+ ${tS.map(v=>txt(X(v/sk-sz),H-B+24,short(v,3),'sk-center')).join('')}
  ${txt(W-right,H-6,`s · ${u.s[0]}`,'sk-end ts-axis')}${txt(L+8,top+16,`T · ${u.T[0]}`,'ts-axis')}
  <path d="${path(dome)}Z" class="ts-dome-fill"/>${iso.length?`<path d="${path(iso)}" class="ts-iso"/>`:''}<path d="${path(dome)}" class="ts-dome"/>
  ${S.ui.chart.labels.map(([t,s,T])=>txt(X(s),Y(T),t,'sk-center')).join('')}
@@ -217,7 +222,7 @@ function hover(e){
  let best=null,d=45;for(const p of points){const q=Math.hypot(p[0]-x,p[1]-y);if(q<d){d=q;best=p;}}
  const h=svg.querySelector('.ts-hover');if(!best){h.setAttribute('hidden','');return;}
  h.removeAttribute('hidden');h.setAttribute('transform',`translate(${best[0]} ${best[1]})`);
- const [s,t,p,name]=best[2];tipDefault().textContent=`${name}: T ${show('T',t,5)} · P ${show('p',p,5)} · s ${show('s',s,5)}`;
+ const [s,t,p,name]=best[2];tipDefault().textContent=`${name}: T ${show('T',t,5)} · P ${show('p',p,5)} · s ${show('s',s+S.sz,5)}`;
 }
 function run(ask=false){
  const q=read(ask);alerts.innerHTML='';
@@ -268,10 +273,13 @@ if(eos){
  try{if(localStorage.getItem('aiuto-h2o-eos')==='95')eos.value='95';}catch{}
  apply();
  eos.addEventListener('change',()=>{apply();try{localStorage.setItem('aiuto-h2o-eos',eos.value);}catch{}build();run();document.dispatchEvent(new Event('eos'));});
- const zero=$('hzero'),setZero=()=>{S.hz=zero.value==='aspen'?H_ASPEN:0;$('hzero-note').hidden=!S.hz;$('hzero-note').textContent='h di Aspen = h delle tabelle − 15 970,3 kJ/kg. Entropia, duty e temperature non cambiano.';};
- try{if(localStorage.getItem('aiuto-h2o-zero')==='aspen')zero.value='aspen';}catch{}
- setZero();
- zero.addEventListener('change',()=>{setZero();try{localStorage.setItem('aiuto-h2o-zero',zero.value);}catch{}run();document.dispatchEvent(new Event('eos'));});
+}
+const zero=$('hzero');
+if(zero){
+ const key='aiuto-'+document.body.dataset.fluid+'-zero',set=()=>{const on=zero.value==='aspen';S.hz=on?ZERO.h:0;S.sz=on?ZERO.s:0;$('hzero-note').hidden=!on;$('hzero-note').textContent=ZERO.note;};
+ try{if(localStorage.getItem(key)==='aspen')zero.value='aspen';}catch{}
+ set();
+ zero.addEventListener('change',()=>{set();try{localStorage.setItem(key,zero.value);}catch{}run();document.dispatchEvent(new Event('eos'));});
 }
 build();run();
 })();
