@@ -163,7 +163,8 @@ let table=''; // testo per la copia
 // Costanti ricavate da casi calcolati con Aspen e confrontate con ΔHf e ΔGf (kJ/kg, kJ/(kg·K)).
 const ZERO={
  h2o:{h:-15970.3,s:0,note:'h di Aspen = h delle tabelle − 15 970,3 kJ/kg. Entropia, duty e temperature non cambiano.'},
- nh3:{h:-4393.47,s:-12.9098,note:'h di Aspen = h delle tabelle − 4393,5 kJ/kg; s di Aspen = s − 12,910 kJ/(kg·K). Duty e temperature non cambiano.'}
+ nh3:{h:-4393.47,s:-12.9098,note:'h di Aspen = h delle tabelle − 4393,5 kJ/kg; s di Aspen = s − 12,910 kJ/(kg·K). Duty e temperature non cambiano.'},
+ co2:{h:-9448.26,s:-2.67346,note:'h di Aspen = h IIR − 9448,3 kJ/kg; s di Aspen = s − 2,673 kJ/(kg·K). Duty e temperature non cambiano.'}
 }[document.body.dataset.fluid];
 S.hz=0;S.sz=0;
 const shifted=o=>{if(!S.hz)return o;const r={...o};for(const k of ['h','u','a','g'])if(o[k]!==undefined)r[k]=o[k]+S.hz-(k==='a'||k==='g'?o.T*S.sz:0);if(o.s!==undefined)r.s=o.s+S.sz;return r;};

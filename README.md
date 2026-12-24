@@ -1,4 +1,4 @@
-# Farnsworth v1.5.6
+# Farnsworth v1.5.7
 
 Indice dei moduli: `index.html`, con ricerca (`menu.js`) e ultimi calcoli. Modulo 01 (`unita.html`): unità di misura. Modulo 02 (`volumi.html`): volumi e superfici di tank e vessel. Modulo 03 (`vapore.html`): proprietà H₂O. Modulo 04 (`ammoniaca.html`): proprietà dell’ammoniaca. Modulo 05 (`co2.html`): proprietà della CO₂. Modulo 06 (`calcoli.html`): calcoli vari. Modulo 07 (`potere.html`): potere calorifico. Modulo 08 (`tubi.html`): tubazioni. Modulo 09 (`aria.html`): aria umida. App statica, in italiano, senza backend, telemetria o dipendenze esterne.
 
